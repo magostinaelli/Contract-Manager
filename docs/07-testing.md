@@ -2,24 +2,32 @@
 
 ## 1. Alcance
 
-El backend cuenta con pruebas automatizadas de dos niveles. Ninguna requiere Docker, base de datos ni el servidor en ejecución, por lo que corren en pocos segundos.
+El proyecto cuenta con pruebas automatizadas en el backend y en el frontend. Ninguna requiere Docker, base de datos ni el servidor en ejecución, por lo que corren en pocos segundos.
 
-| Nivel | Herramientas | Qué verifica |
-| :--- | :--- | :--- |
-| Unitarias de servicio | JUnit 5, Mockito, AssertJ | Reglas de negocio aisladas de la base de datos (los repositorios se simulan). |
-| De controller (capa web) | `@WebMvcTest`, MockMvc, Spring Security Test | Códigos HTTP, formato de errores JSON y reglas de acceso por rol (RBAC). |
+| Capa | Nivel | Herramientas | Qué verifica |
+| :--- | :--- | :--- | :--- |
+| Backend | Unitarias de servicio | JUnit 5, Mockito, AssertJ | Reglas de negocio aisladas de la base de datos (los repositorios se simulan). |
+| Backend | De controller (capa web) | `@WebMvcTest`, MockMvc, Spring Security Test | Códigos HTTP, formato de errores JSON y reglas de acceso por rol (RBAC). |
+| Frontend | Unitarias de utilidades, hook y servicio | Vitest, jsdom | Formateo, ordenamiento de tablas y cliente HTTP. |
+| Frontend | De componente | Vitest, React Testing Library | Comportamiento de componentes reutilizables. |
 
-No se incluyen pruebas de integración con una base real ni pruebas automatizadas del frontend (ver sección 5).
+No se incluyen pruebas de integración con una base real (ver sección 5).
 
 ## 2. Cómo ejecutarlas
 
-Desde la carpeta `backend/`:
+**Backend**, desde `backend/`:
 
 ```bash
 ./mvnw test
 ```
 
 Los reportes detallados quedan en `backend/target/surefire-reports`.
+
+**Frontend**, desde `frontend/`:
+
+```bash
+npm test
+```
 
 ## 3. Qué se prueba
 
@@ -60,20 +68,43 @@ Los reportes detallados quedan en `backend/target/surefire-reports`.
 - Un `ADMIN` puede listar usuarios.
 - Alta con username repetido: `409 Conflict` con el mensaje de error.
 
+### 3.3. Pruebas del frontend
+
+**`formatters`**
+- Formato de moneda en pesos argentinos; un valor vacío o no numérico se muestra como cero.
+- Conversión de fecha de `yyyy-mm-dd` a `dd/mm/yyyy` y manejo de fecha vacía.
+- Clase CSS y etiqueta de cada estado del contrato, y comportamiento ante un estado desconocido.
+
+**`useSortableData`**
+- Orden ascendente por la columna inicial.
+- Inversión de la dirección al ordenar dos veces por la misma columna y retorno a ascendente al cambiar de columna.
+- El arreglo original no se modifica.
+- El indicador de dirección se muestra solo en la columna activa.
+
+**`apiClient`**
+- Envío del token en el encabezado `Authorization` y ausencia del encabezado sin token.
+- Respuesta JSON exitosa y respuesta `204 No Content` sin cuerpo.
+- Error con el mensaje del campo `error` del backend.
+- Conservación de los errores por campo (`fieldErrors`) y uso del primero como mensaje.
+- Uso del texto del estado HTTP cuando el cuerpo del error no es JSON.
+
+**`ConfirmModal`**
+- Muestra título y mensaje, y respeta las etiquetas personalizadas.
+- Invoca `onConfirm` y `onCancel` según el botón.
+- En estado de carga deshabilita los botones y no se cierra al hacer clic fuera.
+
 ## 4. Resultado de la última ejecución
 
-| Dato | Valor |
-| :--- | :--- |
-| Fecha | 23/11/2026 |
-| Pruebas ejecutadas | 49 |
-| Fallos | 0 |
-| Errores | 0 |
-| Omitidas | 0 |
-| Resultado | `BUILD SUCCESS` |
+| Capa | Archivos / clases | Pruebas | Fallos | Errores | Omitidas | Resultado |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| Backend | 5 clases | 49 | 0 | 0 | 0 | `BUILD SUCCESS` |
+| Frontend | 4 archivos | 35 | 0 | 0 | 0 | Todas aprobadas |
+
+Fecha de la última ejecución: backend 23/11/2026, frontend 01/12/2026.
 
 ## 5. Limitaciones y mejoras futuras
 
 - No hay pruebas de integración con PostgreSQL real (por ejemplo, con Testcontainers), por lo que las migraciones de Flyway y las consultas JPA no se verifican automáticamente.
 - Los controllers de clientes y autenticación (`ClientController`, `AuthController`) no tienen pruebas propias; seguirían el mismo patrón que los existentes.
 - Los servicios `AuthService` y `ContractAttachmentService` no tienen pruebas unitarias propias.
-- No hay pruebas automatizadas del frontend.
+- En el frontend no hay pruebas de las pantallas (páginas), de `AuthContext` ni de `ProtectedRoute`.
