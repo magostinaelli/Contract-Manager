@@ -37,9 +37,12 @@ export interface DashboardData extends DashboardMetrics {
 export type AuditAction =
   | "CREATED"
   | "UPDATED"
-  | "STATUS_CHANGED";
+  | "STATUS_CHANGED"
+  | "ATTACHMENT_ADDED"
+  | "DELETED";
 
 export interface ContractAuditLog {
+  contractRef: number;
   action: AuditAction;
   performedBy: string;
   detail: string | null;

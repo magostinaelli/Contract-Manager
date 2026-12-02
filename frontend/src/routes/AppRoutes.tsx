@@ -6,7 +6,7 @@ import { Dashboard } from "../pages/Dashboard";
 import { Contracts } from "../pages/Contracts";
 import { Clients } from "../pages/Clients";
 import { Users } from "../pages/Users/Users";
-
+import { DeletedContracts } from "../pages/DeletedContracts/DeletedContracts";
 
 export function AppRoutes() {
   return (
@@ -24,6 +24,14 @@ export function AppRoutes() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/contracts" element={<Contracts />} />
         <Route path="/clients" element={<Clients />} />
+        <Route
+          path="/deleted-contracts"
+          element={
+            <ProtectedRoute requiredRole="ADMIN">
+              <DeletedContracts />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="/users"

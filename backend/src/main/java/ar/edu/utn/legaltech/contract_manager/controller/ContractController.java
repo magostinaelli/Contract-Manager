@@ -98,8 +98,11 @@ public class ContractController {
             security = @SecurityRequirement(name = "bearerAuth")
     )
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        contractService.delete(id);
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        contractService.delete(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 

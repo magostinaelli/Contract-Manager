@@ -89,12 +89,9 @@ public class ContractAttachmentService {
     @Transactional(readOnly = true)
     public List<ContractAttachmentResponse> findByContract(Long contractId) {
 
-        Contract contract = contractService.findById(contractId);
+        contractService.findById(contractId);
 
-        return attachmentRepository.findByContractOrderByUploadedAtDesc(contract)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return attachmentRepository.findSummariesByContractId(contractId);
     }
 
     @Transactional(readOnly = true)

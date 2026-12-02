@@ -19,8 +19,11 @@ public class ContractAuditLog {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "contract_id", nullable = false)
+    @JoinColumn(name = "contract_id")
     private Contract contract;
+
+    @Column(name = "contract_ref", nullable = false)
+    private Long contractRef;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

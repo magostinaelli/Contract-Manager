@@ -39,6 +39,7 @@ npm test
 - Al actualizar: se registran `UPDATED` y, solo si el estado cambia, `STATUS_CHANGED` con el detalle `ACTIVE -> EXPIRED`.
 - Actualización automática de estados: registra el cambio con `SYSTEM` como usuario y no genera auditoría si nada cambia.
 - Error `ResourceNotFoundException` cuando el contrato no existe.
+- Rechazo de contratos con fecha de fin anterior a la de inicio (InvalidDateRangeException), sin persistir.
 
 **`ClientServiceTest`**
 - Normalización del DNI/CUIT/CUIL: DNI de 7 y 8 dígitos, con puntos, CUIT con y sin formato y con espacios.
@@ -97,10 +98,10 @@ npm test
 
 | Capa | Archivos / clases | Pruebas | Fallos | Errores | Omitidas | Resultado |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Backend | 5 clases | 49 | 0 | 0 | 0 | `BUILD SUCCESS` |
+| Backend | 5 clases | 51 | 0 | 0 | 0 | `BUILD SUCCESS` |
 | Frontend | 4 archivos | 35 | 0 | 0 | 0 | Todas aprobadas |
 
-Fecha de la última ejecución: backend 23/11/2026, frontend 01/12/2026.
+Fecha de la última ejecución: backend 02/12/2026, frontend 01/12/2026.
 
 ## 5. Limitaciones y mejoras futuras
 

@@ -113,10 +113,10 @@ Las operaciones de carga, listado y descarga requieren autenticación mediante J
 
 Además, el backend verifica que el archivo solicitado pertenezca al contrato indicado en la URL.
 
-Los datos binarios no se incluyen en las respuestas JSON del listado de adjuntos. La descarga se realiza mediante un endpoint específico que devuelve el contenido con tipo de contenido `application/pdf`.
-
+El listado consulta solo los metadatos de los adjuntos, sin leer el contenido binario de la base de datos; este se lee únicamente en la descarga.
 Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente mediante una clave foránea con `ON DELETE CASCADE`.
 Si el archivo supera los 10 MB, la API responde `413 Payload Too Large`, tanto cuando lo detecta Spring (límite multipart) como cuando lo detecta el servicio. Las demás validaciones responden `400 Bad Request`.
+
 ### Endpoints asociados
 
 - `POST /api/contracts/{id}/attachments`: subir un PDF.
@@ -184,5 +184,6 @@ Al iniciar la aplicación se ejecutan dos procesos:
 | `IllegalStateException` | 409 | `{"error": "mensaje"}` (reglas de negocio, como no eliminar el propio usuario o un cliente con contratos) |
 | `DuplicateResourceException` | 409 | `{"error": "mensaje"}` (por ejemplo, username repetido) |
 | `FileTooLargeException` y `MaxUploadSizeExceededException` | 413 | `{"error": "mensaje"}` |
+| `InvalidDateRangeException` | 400 | `{"error": "mensaje"}` (fecha de fin anterior a la de inicio) |
 
 Cada error de validación de DNI/CUIT/CUIL usa la clave `taxId` para que el frontend lo muestre debajo del campo correspondiente.

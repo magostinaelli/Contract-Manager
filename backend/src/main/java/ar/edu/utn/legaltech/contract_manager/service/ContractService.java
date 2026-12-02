@@ -3,6 +3,7 @@ package ar.edu.utn.legaltech.contract_manager.service;
 import ar.edu.utn.legaltech.contract_manager.dto.ContractAuditLogResponse;
 import ar.edu.utn.legaltech.contract_manager.dto.DashboardResponse;
 import ar.edu.utn.legaltech.contract_manager.dto.MonthlyExpirationResponse;
+import ar.edu.utn.legaltech.contract_manager.exception.InvalidDateRangeException;
 import ar.edu.utn.legaltech.contract_manager.exception.ResourceNotFoundException;
 import ar.edu.utn.legaltech.contract_manager.model.AuditAction;
 import ar.edu.utn.legaltech.contract_manager.model.Contract;
@@ -10,6 +11,7 @@ import ar.edu.utn.legaltech.contract_manager.model.ContractAuditLog;
 import ar.edu.utn.legaltech.contract_manager.model.ContractStatus;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractAuditLogRepository;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -49,6 +51,8 @@ public class ContractService {
     }
 
     public Contract save(Contract contract, String performedBy) {
+        validateDates(contract.getStartDate(), contract.getEndDate());
+
         contract.setStatus(calculateStatus(
                 contract.getStartDate(),
                 contract.getEndDate()
@@ -61,6 +65,7 @@ public class ContractService {
     }
 
     public Contract update(Long id, Contract data, String performedBy) {
+        validateDates(data.getStartDate(), data.getEndDate());
         Contract existing = findById(id);
         ContractStatus previousStatus = existing.getStatus();
 
@@ -81,8 +86,46 @@ public class ContractService {
         return updated;
     }
 
-    public void delete(Long id) {
-        contractRepository.deleteById(id);
+    @Transactional
+    public void delete(Long id, String performedBy) {
+        Contract contract = findById(id);
+
+        String detail = "Contrato eliminado: id=" + contract.getId()
+                + ", título=" + contract.getTitle()
+                + ", cliente=" + contract.getClient().getName();
+
+        if (detail.length() > 500) {
+            detail = detail.substring(0, 500);
+        }
+
+        Long contractId = contract.getId();
+        logDeletedAudit(contractId, performedBy, detail);
+        contractRepository.delete(contract);
+    }
+
+    public List<ContractAuditLogResponse> getDeletedContractsAudit() {
+        return contractAuditLogRepository.findByActionOrderByCreatedAtDesc(AuditAction.DELETED).stream()
+                .map(this::toAuditResponse)
+                .toList();
+    }
+
+    public List<ContractAuditLogResponse> getDeletedContractHistory(Long contractRef) {
+        List<ContractAuditLog> logs =
+                contractAuditLogRepository.findByContractRefOrderByCreatedAtDesc(contractRef);
+
+        boolean deleted = logs.stream()
+                .anyMatch(log -> log.getAction() == AuditAction.DELETED);
+
+        if (!deleted) {
+            throw new ResourceNotFoundException("Deleted contract not found: " + contractRef);
+        }
+
+        return logs.stream().map(this::toAuditResponse).toList();
+    }
+
+    private ContractAuditLogResponse toAuditResponse(ContractAuditLog log) {
+        return new ContractAuditLogResponse(
+                log.getContractRef(), log.getAction(), log.getPerformedBy(), log.getDetail(), log.getCreatedAt());
     }
 
     public int updateStatuses() {
@@ -157,13 +200,14 @@ public class ContractService {
     public List<ContractAuditLogResponse> getAuditLog(Long contractId) {
         Contract contract = findById(contractId);
         return contractAuditLogRepository.findByContractOrderByCreatedAtDesc(contract).stream()
-                .map(log -> new ContractAuditLogResponse(log.getAction(), log.getPerformedBy(), log.getDetail(), log.getCreatedAt()))
+                .map(this::toAuditResponse)
                 .toList();
     }
 
     private void logAudit(Contract contract, AuditAction action, String performedBy, String detail) {
         ContractAuditLog log = new ContractAuditLog();
         log.setContract(contract);
+        log.setContractRef(contract.getId());
         log.setAction(action);
         log.setPerformedBy(performedBy);
         log.setDetail(detail);
@@ -213,5 +257,24 @@ public class ContractService {
                 performedBy,
                 "Archivo adjunto agregado: " + fileName
         );
+    }
+
+    private void validateDates(LocalDate startDate, LocalDate endDate) {
+        if (endDate.isBefore(startDate)) {
+            throw new InvalidDateRangeException(
+                    "La fecha de fin no puede ser anterior a la fecha de inicio"
+            );
+        }
+    }
+
+    private void logDeletedAudit(Long contractRef, String performedBy, String detail) {
+        ContractAuditLog log = new ContractAuditLog();
+        log.setContract(null);
+        log.setContractRef(contractRef);
+        log.setAction(AuditAction.DELETED);
+        log.setPerformedBy(performedBy);
+        log.setDetail(detail);
+        log.setCreatedAt(LocalDateTime.now());
+        contractAuditLogRepository.save(log);
     }
 }

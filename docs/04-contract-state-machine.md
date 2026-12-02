@@ -30,7 +30,7 @@ El backend determina el estado siguiendo las siguientes reglas:
    `EXPIRED`.
 3. Si la fecha actual se encuentra dentro del período definido por
    `expiringSoonDays` antes de `endDate`, el contrato queda en
-   `EXPIRING_SOON`.
+   `EXPIRING_SOON`(la variable de expiringSoonDays se encuentra en el archivo application.properties).
 4. En cualquier otro caso, el contrato queda en `ACTIVE`.
 
 El valor de `status` no es enviado por el frontend al crear o modificar un

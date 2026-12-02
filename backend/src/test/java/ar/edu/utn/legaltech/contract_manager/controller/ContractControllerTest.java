@@ -75,12 +75,12 @@ class ContractControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void deleteContract_asAdmin_isNoContent() throws Exception {
         mockMvc.perform(delete("/api/contracts/1"))
                 .andExpect(status().isNoContent());
 
-        verify(contractService).delete(1L);
+        verify(contractService).delete(1L, "admin");
     }
 
     // --- Crear contrato ---

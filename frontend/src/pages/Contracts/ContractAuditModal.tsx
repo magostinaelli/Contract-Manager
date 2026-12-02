@@ -20,6 +20,8 @@ const auditActionLabels: Record<AuditAction, string> = {
   CREATED: "Contrato creado",
   UPDATED: "Contrato actualizado",
   STATUS_CHANGED: "Estado actualizado",
+  ATTACHMENT_ADDED: "Archivo adjunto agregado",
+  DELETED: "Contrato eliminado",
 };
 
 const formatAuditPerformer = (performedBy: string) => {

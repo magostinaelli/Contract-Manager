@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 @Data
 @AllArgsConstructor
 public class ContractAuditLogResponse {
+    private Long contractRef;
     private AuditAction action;
     private String performedBy;
     private String detail;

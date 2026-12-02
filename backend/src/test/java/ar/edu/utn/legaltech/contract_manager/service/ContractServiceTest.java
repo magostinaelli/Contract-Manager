@@ -1,10 +1,8 @@
 package ar.edu.utn.legaltech.contract_manager.service;
 
+import ar.edu.utn.legaltech.contract_manager.exception.InvalidDateRangeException;
 import ar.edu.utn.legaltech.contract_manager.exception.ResourceNotFoundException;
-import ar.edu.utn.legaltech.contract_manager.model.AuditAction;
-import ar.edu.utn.legaltech.contract_manager.model.Contract;
-import ar.edu.utn.legaltech.contract_manager.model.ContractAuditLog;
-import ar.edu.utn.legaltech.contract_manager.model.ContractStatus;
+import ar.edu.utn.legaltech.contract_manager.model.*;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractAuditLogRepository;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -171,5 +169,75 @@ class ContractServiceTest {
         when(contractRepository.findById(5L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> contractService.findById(5L));
+    }
+
+    @Test
+    void save_whenEndDateBeforeStartDate_throwsAndDoesNotPersist() {
+        assertThrows(InvalidDateRangeException.class,
+                () -> contractService.save(contract(10, 5), "admin"));
+
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
+    void update_whenEndDateBeforeStartDate_throws() {
+        assertThrows(InvalidDateRangeException.class,
+                () -> contractService.update(1L, contract(10, 5), "admin"));
+
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
+    void delete_logsDeletedActionWithContractDataAndThenDeletes() {
+        Client client = new Client();
+        client.setName("Cliente Test");
+        Contract existing = contract(-10, 100);
+        existing.setId(5L);
+        existing.setClient(client);
+        when(contractRepository.findById(5L)).thenReturn(Optional.of(existing));
+
+        contractService.delete(5L, "admin");
+
+        ArgumentCaptor<ContractAuditLog> captor = ArgumentCaptor.forClass(ContractAuditLog.class);
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(auditRepository, contractRepository);
+        order.verify(auditRepository).save(captor.capture());
+        order.verify(contractRepository).delete(existing);
+
+        assertThat(captor.getValue().getAction()).isEqualTo(AuditAction.DELETED);
+        assertThat(captor.getValue().getContractRef()).isEqualTo(5L);
+        assertThat(captor.getValue().getPerformedBy()).isEqualTo("admin");
+        assertThat(captor.getValue().getDetail()).contains("id=5").contains("Cliente Test");
+    }
+
+    @Test
+    void delete_whenContractDoesNotExist_throwsNotFound() {
+        when(contractRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> contractService.delete(99L, "admin"));
+
+        verify(contractRepository, never()).delete(any());
+    }
+
+    @Test
+    void getDeletedContractHistory_returnsFullHistoryWhenContractWasDeleted() {
+        ContractAuditLog created = new ContractAuditLog();
+        created.setAction(AuditAction.CREATED);
+        ContractAuditLog deleted = new ContractAuditLog();
+        deleted.setAction(AuditAction.DELETED);
+        when(auditRepository.findByContractRefOrderByCreatedAtDesc(5L))
+                .thenReturn(List.of(deleted, created));
+
+        assertThat(contractService.getDeletedContractHistory(5L)).hasSize(2);
+    }
+
+    @Test
+    void getDeletedContractHistory_whenContractWasNotDeleted_throwsNotFound() {
+        ContractAuditLog created = new ContractAuditLog();
+        created.setAction(AuditAction.CREATED);
+        when(auditRepository.findByContractRefOrderByCreatedAtDesc(5L))
+                .thenReturn(List.of(created));
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> contractService.getDeletedContractHistory(5L));
     }
 }

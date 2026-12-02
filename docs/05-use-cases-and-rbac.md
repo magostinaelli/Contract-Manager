@@ -63,6 +63,7 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * El estado `UNDER_RENEWAL` está reservado para representar una renovación en curso; no forma parte del cálculo automático y, en la versión actual, no existe una acción para asignarlo.
 * Los usuarios `OPERATOR` y `ADMIN` pueden crear y editar contratos.
 * La eliminación de contratos está restringida al rol `ADMIN`.
+* * Si la fecha de fin es anterior a la de inicio, la API responde `400 Bad Request`.
 
 ### HU-03: Monitoreo y Dashboard de Vencimientos
 

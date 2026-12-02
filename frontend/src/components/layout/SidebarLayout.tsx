@@ -25,9 +25,7 @@ export function SidebarLayout() {
             className={styles.logo}
           />
 
-          <span className={styles.badgeRole}>
-            {user?.role ?? "USUARIO"}
-          </span>
+          <span className={styles.badgeRole}>{user?.role ?? "USUARIO"}</span>
         </div>
 
         <nav className={styles.navMenu}>
@@ -59,14 +57,25 @@ export function SidebarLayout() {
           </NavLink>
 
           {isAdmin && (
-            <NavLink
-              to="/users"
-              className={({ isActive }) =>
-                `${styles.navLink} ${isActive ? styles.active : ""}`
-              }
-            >
-              Usuarios
-            </NavLink>
+            <>
+              <NavLink
+                to="/users"
+                className={({ isActive }) =>
+                  `${styles.navLink} ${isActive ? styles.active : ""}`
+                }
+              >
+                Usuarios
+              </NavLink>
+
+              <NavLink
+                to="/deleted-contracts"
+                className={({ isActive }) =>
+                  `${styles.navLink} ${isActive ? styles.active : ""}`
+                }
+              >
+                Bajas
+              </NavLink>
+            </>
           )}
         </nav>
 

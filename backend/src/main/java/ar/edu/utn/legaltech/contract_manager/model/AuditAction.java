@@ -4,5 +4,6 @@ public enum AuditAction {
     CREATED,
     UPDATED,
     STATUS_CHANGED,
-    ATTACHMENT_ADDED
+    ATTACHMENT_ADDED,
+    DELETED
 }
