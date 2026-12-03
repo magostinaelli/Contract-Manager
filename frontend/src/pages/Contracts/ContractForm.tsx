@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  createContract,
-  updateContract,
-} from "../../services/contractService";
+import { createContract, updateContract } from "../../services/contractService";
 import { getClients } from "../../services/clientService";
 import type { Contract } from "../../types/contract";
 import type { Client } from "../../types/client";
@@ -31,6 +28,7 @@ export const ContractForm = ({
     startDate: contract?.startDate ?? "",
     endDate: contract?.endDate ?? "",
     amount: contract?.amount ?? 0,
+    underRenewal: contract?.status === "UNDER_RENEWAL",
   });
 
   const [saving, setSaving] = useState(false);
@@ -69,9 +67,7 @@ export const ContractForm = ({
     }));
   };
 
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>,
-  ) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!formData.title.trim()) {
@@ -95,9 +91,7 @@ export const ContractForm = ({
     }
 
     if (formData.endDate < formData.startDate) {
-      setError(
-        "La fecha de fin no puede ser anterior a la fecha de inicio.",
-      );
+      setError("La fecha de fin no puede ser anterior a la fecha de inicio.");
       return;
     }
 
@@ -111,6 +105,7 @@ export const ContractForm = ({
         startDate: formData.startDate,
         endDate: formData.endDate,
         amount: Number(formData.amount) || 0,
+        underRenewal: formData.underRenewal,
       };
 
       if (contract) {
@@ -237,6 +232,24 @@ export const ContractForm = ({
               value={formData.amount}
               onChange={handleChange}
             />
+          </div>
+
+          <div className={styles.checkboxField}>
+            <input
+              id="underRenewal"
+              name="underRenewal"
+              type="checkbox"
+              checked={formData.underRenewal}
+              onChange={(event) =>
+                setFormData((current) => ({
+                  ...current,
+                  underRenewal: event.target.checked,
+                }))
+              }
+            />
+            <label htmlFor="underRenewal">
+              En renovación (congela el estado del contrato)
+            </label>
           </div>
 
           {error && (

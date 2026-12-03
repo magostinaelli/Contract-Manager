@@ -27,9 +27,11 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 | Subir PDF a un Contrato | POST /api/contracts/{id}/attachments | ✅ | ✅ |
 | Listar Adjuntos de un Contrato | GET /api/contracts/{id}/attachments | ✅ | ✅ |
 | Descargar Adjunto | GET /api/contracts/{id}/attachments/{attachmentId} | ✅ | ✅ |
+| Eliminar Adjunto | DELETE /api/contracts/{id}/attachments/{attachmentId} | ✅ | ✅ |
+| Consultar bajas de contratos | GET /api/audit/deleted-contracts | ❌ | ✅ |
+| Historial de un contrato eliminado | GET /api/audit/deleted-contracts/{id} | ❌ | ✅ |
 
-> **Regla de Seguridad:** Todas las acciones destructivas (DELETE) y la administración de usuarios están restringidas exclusivamente al perfil ADMIN. Las operaciones de adjuntos requieren autenticación mediante JWT, pero están disponibles para ambos roles.
-
+> **Regla de Seguridad:** Todas las acciones destructivas (DELETE) y la administración de usuarios están restringidas al perfil ADMIN, con una única excepción: la eliminación de archivos adjuntos, disponible también para OPERATOR para que pueda corregir errores de carga. La consulta de bajas de contratos es exclusiva de ADMIN. Sin token, la API responde `401 Unauthorized`; con token válido pero sin el rol requerido, `403 Forbidden`.
 ---
 
 ## 2. Historias de Usuario / Casos de Uso Principales
@@ -60,10 +62,11 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * Un contrato debe incluir obligatoriamente: `title`, `client_id`, `startDate` y `endDate`.
 * El estado del contrato es calculado automáticamente por el backend a partir de las fechas.
 * Los estados automáticos contemplados son `DRAFT`, `ACTIVE`, `EXPIRING_SOON` y `EXPIRED`.
-* El estado `UNDER_RENEWAL` está reservado para representar una renovación en curso; no forma parte del cálculo automático y, en la versión actual, no existe una acción para asignarlo.
+* El estado `UNDER_RENEWAL` se asigna de forma manual marcando "En renovación" al crear o editar un contrato, en cualquier estado. El contrato queda congelado (el recálculo automático no lo modifica) hasta que se desmarca; al desmarcarlo, el estado se recalcula por fechas.
+* Si la fecha de fin es anterior a la de inicio, la API responde `400 Bad Request`.
 * Los usuarios `OPERATOR` y `ADMIN` pueden crear y editar contratos.
 * La eliminación de contratos está restringida al rol `ADMIN`.
-* * Si la fecha de fin es anterior a la de inicio, la API responde `400 Bad Request`.
+
 
 ### HU-03: Monitoreo y Dashboard de Vencimientos
 
@@ -92,8 +95,8 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * Un usuario `ADMIN` puede modificar el rol de un usuario.
 * Un usuario `ADMIN` puede eliminar usuarios.
 * Un usuario `OPERATOR` no puede acceder a la administración de usuarios.
-* Un usuario `OPERATOR` que intente consumir un endpoint `DELETE` recibirá una respuesta de acceso denegado.
-* Un administrador no puede eliminar su propio usuario ni cambiar su propio rol (la restricción se valida en el backend y la interfaz deshabilita las acciones).
+* Un usuario `OPERATOR` que intente consumir un endpoint `DELETE` recibirá una respuesta de acceso denegado, salvo en la eliminación de archivos adjuntos.
+* Un usuario `ADMIN` puede consultar las bajas de contratos y el historial completo de un contrato eliminado.* Un administrador no puede eliminar su propio usuario ni cambiar su propio rol (la restricción se valida en el backend y la interfaz deshabilita las acciones).
 * El alta de usuarios se realiza exclusivamente mediante `POST /api/users`.
 * No pueden existir dos usuarios con el mismo `username`: la API responde `409 Conflict`.
 
@@ -112,11 +115,14 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * Cada registro almacena la acción realizada, el usuario que la ejecutó, el detalle y la fecha y hora.
 * Los cambios de estado realizados automáticamente por el sistema se registran con `SYSTEM` como usuario ejecutor.
 * El historial puede consultarse mediante `GET /api/contracts/{id}/audit`.
+* La eliminación de un archivo adjunto genera un registro con acción `ATTACHMENT_DELETED` y el nombre del archivo.
+* La eliminación de un contrato genera un registro con acción `DELETED`, con el id, el título y el cliente en el detalle, antes de eliminarlo.
+* Los registros de auditoría se conservan cuando se elimina el contrato; el historial de un contrato eliminado puede consultarse mediante `GET /api/audit/deleted-contracts/{id}` (solo `ADMIN`).
 
 ### HU-06: Gestión de Archivos Adjuntos PDF
 
 * **Como** `OPERATOR` o `ADMIN`
-* **Quiero** adjuntar, consultar y descargar archivos PDF asociados a un contrato
+* **Quiero** adjuntar, consultar, descargar y eliminar archivos PDF asociados a un contrato
 * **Para** centralizar la documentación respaldatoria de los acuerdos comerciales.
 
 **Criterios de Aceptación:**
@@ -130,4 +136,5 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * Los endpoints de adjuntos requieren autenticación mediante JWT.
 * Un archivo solo puede descargarse si pertenece al contrato indicado en la URL.
 * La incorporación de un archivo genera un registro de auditoría con acción `ATTACHMENT_ADDED` y el nombre del archivo.
-* Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente mediante eliminación en cascada (`ON DELETE CASCADE`).
+* Los usuarios `OPERATOR` y `ADMIN` pueden eliminar un adjunto (por ejemplo, ante un error de carga); un adjunto solo puede eliminarse si pertenece al contrato indicado en la URL.
+* Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente (`ON DELETE CASCADE`); queda registro en la auditoría de que existieron.

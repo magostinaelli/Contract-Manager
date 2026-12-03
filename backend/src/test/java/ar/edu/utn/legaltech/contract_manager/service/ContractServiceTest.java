@@ -240,4 +240,54 @@ class ContractServiceTest {
         assertThrows(ResourceNotFoundException.class,
                 () -> contractService.getDeletedContractHistory(5L));
     }
+
+    @Test
+    void save_whenMarkedUnderRenewal_keepsUnderRenewalStatus() {
+        when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
+        Contract data = contract(-10, 100);
+        data.setStatus(ContractStatus.UNDER_RENEWAL);
+
+        Contract saved = contractService.save(data, "admin");
+
+        assertThat(saved.getStatus()).isEqualTo(ContractStatus.UNDER_RENEWAL);
+    }
+
+    @Test
+    void update_whenMarkedUnderRenewal_freezesStatusAndLogsChange() {
+        Contract existing = contract(-10, 100);
+        existing.setStatus(ContractStatus.ACTIVE);
+        when(contractRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Contract data = contract(-10, 100);
+        data.setStatus(ContractStatus.UNDER_RENEWAL);
+
+        Contract updated = contractService.update(1L, data, "admin");
+
+        assertThat(updated.getStatus()).isEqualTo(ContractStatus.UNDER_RENEWAL);
+
+        ArgumentCaptor<ContractAuditLog> captor = ArgumentCaptor.forClass(ContractAuditLog.class);
+        verify(auditRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        assertThat(captor.getAllValues().get(1).getDetail()).isEqualTo("ACTIVE -> UNDER_RENEWAL");
+    }
+
+    @Test
+    void update_whenUncheckedFromUnderRenewal_recalculatesFromDates() {
+        Contract existing = contract(-10, 100);
+        existing.setStatus(ContractStatus.UNDER_RENEWAL);
+        when(contractRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Contract updated = contractService.update(1L, contract(-10, 100), "admin");
+
+        assertThat(updated.getStatus()).isEqualTo(ContractStatus.ACTIVE);
+    }
+
+    @Test
+    void updateStatuses_doesNotTouchUnderRenewalContracts() {
+        when(contractRepository.findByStatusIn(any())).thenReturn(List.of());
+
+        assertThat(contractService.updateStatuses()).isZero();
+        verify(auditRepository, never()).save(any());
+    }
 }

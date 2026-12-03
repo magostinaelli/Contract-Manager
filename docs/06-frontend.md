@@ -75,7 +75,7 @@ flowchart LR
 
 `AuthContext` expone `isAuthenticated`, `user` (nombre de usuario y rol), `login` y `logout`.
 
-La interfaz adapta lo que muestra según el rol: la opción de menú Usuarios y los botones de eliminar solo se muestran a `ADMIN`. Esto mejora la experiencia, pero la autorización real la aplica el backend, que responde acceso denegado a cualquier operación no permitida.
+La interfaz adapta lo que muestra según el rol: las opciones de menú Usuarios y Bajas, y los botones de eliminar clientes y contratos, solo se muestran a `ADMIN`. El botón de eliminar adjuntos está disponible para ambos roles. Esto mejora la experiencia, pero la autorización real la aplica el backend, que responde acceso denegado a cualquier operación no permitida.
 
 ---
 
@@ -88,7 +88,7 @@ La interfaz adapta lo que muestra según el rol: la opción de menú Usuarios y 
 | `/contracts` | Contratos | Usuario autenticado |
 | `/clients` | Clientes | Usuario autenticado |
 | `/users` | Administración de usuarios | Usuario autenticado; el menú solo se muestra a `ADMIN` |
-
+| `/deleted-contracts` | Bajas de contratos | Solo `ADMIN` (ruta protegida por rol) |
 Cualquier ruta desconocida redirige a `/dashboard`. La definición de rutas está en `routes/AppRoutes.tsx`; `App.tsx` solo monta los providers y el router.
 
 ---
@@ -120,8 +120,7 @@ Contempla estados de carga y de error.
 ### 6.4. Contratos
 - Listado con columnas ordenables y estados traducidos con indicador de color.
 - Alta y edición mediante `ContractForm`, seleccionando el cliente de la lista de clientes.
-- El estado no se envía desde el frontend: lo calcula el backend a partir de las fechas.
-- Eliminación con confirmación, solo para `ADMIN`.
+- El estado lo calcula el backend a partir de las fechas. El formulario solo envía la casilla "En renovación": al marcarla, el contrato queda congelado en ese estado hasta que se desmarca.- Eliminación con confirmación, solo para `ADMIN`.
 - Historial de auditoría de cada contrato.
 - Adjuntos PDF (ver 6.6).
 
@@ -133,14 +132,17 @@ Contempla estados de carga y de error.
 - Un administrador no puede eliminar su propio usuario ni cambiar su propio rol: la interfaz deshabilita estas acciones y el backend valida la restricción.
 
 ### 6.6. Adjuntos PDF
-Ventana modal asociada a un contrato que permite listar, subir y descargar sus archivos PDF.
-
+Ventana modal asociada a un contrato que permite listar, subir, descargar y eliminar sus archivos PDF.
 - Antes de enviar, valida que el archivo sea PDF y que no supere los 10 MB; el backend repite estas validaciones y verifica la firma `%PDF-`.
 - La subida usa `multipart/form-data`: el navegador define el `Content-Type`, por lo que esta operación usa `fetch` directamente en lugar de `apiClient`.
 - La descarga solicita el archivo con el token, lo recibe como `blob` y dispara la descarga en el navegador. No se usa un enlace directo porque este no enviaría el encabezado de autenticación.
-
+- La eliminación pide confirmación mediante `ConfirmModal` y está disponible para `ADMIN` y `OPERATOR`.
 ---
 
+### 6.7. Bajas de contratos (solo `ADMIN`)
+- Listado de contratos eliminados, con fecha, usuario que lo eliminó y detalle (id, título y cliente).
+- Acceso al historial completo de cada contrato eliminado, en el mismo modal que el historial de contratos.
+---
 ## 7. Comunicación con la API
 
 `apiClient` es el único punto de acceso HTTP para las operaciones JSON:
@@ -197,8 +199,7 @@ El backend debe estar en ejecución y permitir el origen del frontend (variable 
 - **CSS Modules con variables globales:** aíslan los estilos por componente y centralizan el diseño, lo que hizo posible el modo oscuro sin duplicar estilos.
 - **Capa de servicios:** las pantallas no conocen URLs ni detalles HTTP, por lo que un cambio en la API se corrige en un solo lugar.
 - **Un formulario para alta y edición:** evita duplicar lógica y validaciones.
-- **El estado del contrato lo calcula el backend:** el frontend nunca lo envía, así que no puede quedar inconsistente con las fechas.
-- **Errores por campo:** el backend indica qué campo falló y el formulario lo muestra debajo del input correspondiente.
+- **El estado del contrato lo calcula el backend:** el frontend solo informa si el usuario marcó "En renovación"; el resto del estado deriva de las fechas, por lo que no puede quedar inconsistente.- **Errores por campo:** el backend indica qué campo falló y el formulario lo muestra debajo del input correspondiente.
 - **Tipos junto al componente:** si un tipo lo usa un solo componente, permanece en su archivo; si empieza a reutilizarse, se extrae a `types/`.
 
 ---
@@ -207,6 +208,5 @@ El backend debe estar en ejecución y permitir el origen del frontend (variable 
 
 - El token JWT se guarda en `localStorage`. Es simple, pero queda expuesto ante ataques XSS; una alternativa es una cookie `httpOnly`.
 - El token dura 24 horas y no hay renovación automática: al vencer, el usuario debe volver a iniciar sesión.
-- No hay pruebas automatizadas del frontend.
-- La lista de códigos de país es acotada y no hay validación avanzada de teléfonos.
+- Las pruebas del frontend cubren utilidades, el hook de ordenamiento, `apiClient` y `ConfirmModal`; no hay pruebas de las pantallas, `AuthContext` ni `ProtectedRoute`.- La lista de códigos de país es acotada y no hay validación avanzada de teléfonos.
 - La visibilidad por rol en la interfaz es solo de experiencia de uso; la seguridad depende del backend.

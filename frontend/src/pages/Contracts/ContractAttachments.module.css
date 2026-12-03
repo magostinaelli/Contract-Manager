@@ -153,13 +153,45 @@
   background-color: var(--color-bg);
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.deleteButton {
+  flex-shrink: 0;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+.deleteButton:hover:not(:disabled) {
+  color: var(--color-surface);
+  background-color: var(--color-danger);
+}
+
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 @media (max-width: 480px) {
   .item {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .downloadButton {
+  .actions {
     width: 100%;
+  }
+
+  .downloadButton,
+  .deleteButton {
+    flex: 1;
   }
 }

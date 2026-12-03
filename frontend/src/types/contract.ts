@@ -39,7 +39,8 @@ export type AuditAction =
   | "UPDATED"
   | "STATUS_CHANGED"
   | "ATTACHMENT_ADDED"
-  | "DELETED";
+  | "DELETED"
+  |"ATTACHMENT_DELETED";
 
 export interface ContractAuditLog {
   contractRef: number;

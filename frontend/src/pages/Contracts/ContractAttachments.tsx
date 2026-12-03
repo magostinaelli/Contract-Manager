@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
+  deleteAttachment,
   downloadAttachment,
   getAttachments,
   uploadAttachment,
 } from "../../services/contractAttachmentService";
+import { ConfirmModal } from "../../components/ConfirmModal/ConfirmModal";
 import type { ContractAttachment } from "../../types/contractAttachment";
 import styles from "./ContractAttachments.module.css";
 
@@ -38,6 +40,9 @@ export const ContractAttachments = ({
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [attachmentToDelete, setAttachmentToDelete] =
+    useState<ContractAttachment | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -102,12 +107,37 @@ export const ContractAttachments = ({
       await downloadAttachment(contractId, attachment);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo descargar el archivo.",
+        err instanceof Error ? err.message : "No se pudo descargar el archivo.",
       );
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!attachmentToDelete) {
+      return;
+    }
+
+    try {
+      setDeletingId(attachmentToDelete.id);
+      setError("");
+      await deleteAttachment(contractId, attachmentToDelete.id);
+      setAttachmentToDelete(null);
+      setAttachments(await getAttachments(contractId));
+    } catch (err) {
+      setAttachmentToDelete(null);
+      setError(
+        err instanceof Error ? err.message : "No se pudo eliminar el archivo.",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    if (deletingId === null) {
+      setAttachmentToDelete(null);
     }
   };
 
@@ -181,9 +211,7 @@ export const ContractAttachments = ({
             {attachments.map((attachment) => (
               <li key={attachment.id} className={styles.item}>
                 <div className={styles.itemInfo}>
-                  <span className={styles.fileName}>
-                    {attachment.fileName}
-                  </span>
+                  <span className={styles.fileName}>{attachment.fileName}</span>
                   <span className={styles.meta}>
                     {formatFileSize(attachment.fileSize)} ·{" "}
                     {attachment.uploadedBy} ·{" "}
@@ -191,21 +219,56 @@ export const ContractAttachments = ({
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  className={styles.downloadButton}
-                  onClick={() => handleDownload(attachment)}
-                  disabled={downloadingId === attachment.id}
-                >
-                  {downloadingId === attachment.id
-                    ? "Descargando..."
-                    : "Descargar"}
-                </button>
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    className={styles.downloadButton}
+                    onClick={() => handleDownload(attachment)}
+                    disabled={
+                      downloadingId === attachment.id ||
+                      deletingId === attachment.id
+                    }
+                  >
+                    {downloadingId === attachment.id
+                      ? "Descargando..."
+                      : "Descargar"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.deleteButton}
+                    onClick={() => setAttachmentToDelete(attachment)}
+                    disabled={
+                      downloadingId === attachment.id ||
+                      deletingId === attachment.id
+                    }
+                  >
+                    Eliminar
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </div>
+      {attachmentToDelete && (
+        <ConfirmModal
+          title="Eliminar adjunto"
+          message={
+            <>
+              ¿Estás seguro de que querés eliminar{" "}
+              <strong>{attachmentToDelete.fileName}</strong>?
+              <br />
+              Esta acción no se puede deshacer.
+            </>
+          }
+          confirmLabel="Eliminar"
+          cancelLabel="Cancelar"
+          loading={deletingId === attachmentToDelete.id}
+          onConfirm={handleConfirmDelete}
+          onCancel={handleCancelDelete}
+        />
+      )}
     </div>
   );
 };

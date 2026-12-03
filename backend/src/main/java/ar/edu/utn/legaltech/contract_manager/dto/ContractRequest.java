@@ -24,4 +24,6 @@ public class ContractRequest {
     private LocalDate endDate;
 
     private BigDecimal amount;
+
+    private boolean underRenewal;
 }

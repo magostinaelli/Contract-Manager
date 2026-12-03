@@ -73,3 +73,12 @@ export const downloadAttachment = async (
 
   URL.revokeObjectURL(url);
 };
+
+export const deleteAttachment = async (
+  contractId: number,
+  attachmentId: number,
+): Promise<void> => {
+  await apiClient(`/contracts/${contractId}/attachments/${attachmentId}`, {
+    method: "DELETE",
+  });
+};

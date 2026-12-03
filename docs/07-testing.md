@@ -40,8 +40,11 @@ npm test
 - Actualización automática de estados: registra el cambio con `SYSTEM` como usuario y no genera auditoría si nada cambia.
 - Error `ResourceNotFoundException` cuando el contrato no existe.
 - Rechazo de contratos con fecha de fin anterior a la de inicio (InvalidDateRangeException), sin persistir.
+- Estado manual "En renovación": al crear o editar queda congelado en `UNDER_RENEWAL`, se audita el cambio y, al desmarcarlo, se recalcula por fechas.
+- Eliminación de contrato: registra `DELETED` con id, título y cliente, y luego elimina; error si el contrato no existe.
+- Historial de contratos eliminados: devuelve el historial completo solo si el contrato fue eliminado.
 
-**`ClientServiceTest`**
+- **`ClientServiceTest`**
 - Normalización del DNI/CUIT/CUIL: DNI de 7 y 8 dígitos, con puntos, CUIT con y sin formato y con espacios.
 - Valores nulos o vacíos se almacenan como `null`.
 - Valores inválidos (letras, longitudes incorrectas) lanzan `InvalidTaxIdException` y no se persisten.
@@ -63,11 +66,16 @@ npm test
 - Validación: un contrato sin título devuelve `400` con `{"title": "..."}`.
 - Contrato inexistente: `404` con `{"error": "..."}`.
 - Archivo adjunto demasiado grande: `413 Payload Too Large`.
+- Un `OPERATOR` puede eliminar un adjunto (`204`); si no existe, `404`; sin token, `401`.
 
 **`UserControllerTest`**
 - Un `OPERATOR` recibe `403` al listar o crear usuarios.
 - Un `ADMIN` puede listar usuarios.
 - Alta con username repetido: `409 Conflict` con el mensaje de error.
+
+**`AuditControllerTest`**
+- Un `OPERATOR` recibe `403` al consultar las bajas de contratos.
+- Un `ADMIN` puede consultar las bajas y el historial de un contrato eliminado.
 
 ### 3.3. Pruebas del frontend
 
@@ -98,8 +106,10 @@ npm test
 
 | Capa | Archivos / clases | Pruebas | Fallos | Errores | Omitidas | Resultado |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Backend | 5 clases | 51 | 0 | 0 | 0 | `BUILD SUCCESS` |
+| Backend | 6 clases | 65 | 0 | 0 | 0 | `BUILD SUCCESS` |
 | Frontend | 4 archivos | 35 | 0 | 0 | 0 | Todas aprobadas |
+
+Fecha de la última ejecución: backend 03/12/2026, frontend 03/12/2026.
 
 Fecha de la última ejecución: backend 02/12/2026, frontend 01/12/2026.
 
@@ -109,3 +119,5 @@ Fecha de la última ejecución: backend 02/12/2026, frontend 01/12/2026.
 - Los controllers de clientes y autenticación (`ClientController`, `AuthController`) no tienen pruebas propias; seguirían el mismo patrón que los existentes.
 - Los servicios `AuthService` y `ContractAttachmentService` no tienen pruebas unitarias propias.
 - En el frontend no hay pruebas de las pantallas (páginas), de `AuthContext` ni de `ProtectedRoute`.
+- La baja de contratos y la eliminación de adjuntos se verifican con servicios simulados; el comportamiento real de la base (`ON DELETE SET NULL` y cascada de adjuntos) se comprobó manualmente.
+- `ContractAttachmentService` no tiene pruebas unitarias propias; la eliminación de adjuntos se cubre desde el controller.

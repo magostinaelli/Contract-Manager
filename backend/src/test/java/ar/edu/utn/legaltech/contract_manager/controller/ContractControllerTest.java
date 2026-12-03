@@ -171,4 +171,30 @@ class ContractControllerTest {
         mockMvc.perform(get("/api/contracts/1/attachments"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @WithMockUser(username = "operator1", roles = "OPERATOR")
+    void deleteAttachment_asOperator_isNoContent() throws Exception {
+        mockMvc.perform(delete("/api/contracts/1/attachments/2"))
+                .andExpect(status().isNoContent());
+
+        verify(attachmentService).delete(1L, 2L, "operator1");
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATOR")
+    void deleteAttachment_whenMissing_returnsNotFound() throws Exception {
+        org.mockito.Mockito.doThrow(new ResourceNotFoundException("Attachment not found: 2"))
+                .when(attachmentService).delete(eq(1L), eq(2L), any());
+
+        mockMvc.perform(delete("/api/contracts/1/attachments/2"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Attachment not found: 2"));
+    }
+
+    @Test
+    void deleteAttachment_withoutAuthentication_isUnauthorized() throws Exception {
+        mockMvc.perform(delete("/api/contracts/1/attachments/2"))
+                .andExpect(status().isUnauthorized());
+    }
 }

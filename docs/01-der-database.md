@@ -1,3 +1,17 @@
+## DER conceptual
+
+```mermaid
+erDiagram
+    CLIENTE ||--o{ CONTRATO : "firma"
+    CONTRATO ||--o{ AUDITORIA : "genera"
+    CONTRATO ||--o{ ADJUNTO : "tiene"
+    USUARIO ||..o{ AUDITORIA : "realiza"
+    USUARIO ||..o{ ADJUNTO : "carga"
+```
+
+> La relación de USUARIO con AUDITORIA y ADJUNTO es conceptual: físicamente el usuario se guarda como texto (`performed_by`, `uploaded_by`) y no como clave foránea, para que el historial se conserve aunque el usuario se elimine.
+
+
 ```mermaid
 erDiagram
     CLIENTS ||--o{ CONTRACTS : "posee (1:N)"
@@ -32,11 +46,12 @@ erDiagram
 
     CONTRACT_AUDIT_LOG {
         bigint id PK
-        bigint contract_id FK "NOT NULL"
+        bigint contract_id FK "NULL al borrar el contrato"
+        bigint contract_ref "NOT NULL, sin FK"
         varchar action "NOT NULL, CHECK"
         varchar performed_by "NOT NULL"
         varchar detail
-        timestamp created_at "NOT NULL"
+        timestamp created_at "NOT NULL, DEFAULT"
     }
 
     CONTRACT_ATTACHMENTS {
@@ -48,4 +63,7 @@ erDiagram
         varchar uploaded_by "NOT NULL"
         timestamp uploaded_at "NOT NULL"
     }
+    
+    
 ```
+> `CONTRACT_AUDIT_LOG.contract_id` pasa a `NULL` cuando se elimina el contrato (`ON DELETE SET NULL`), pero `contract_ref` conserva el id original, por lo que el historial sigue siendo atribuible a ese contrato. Los adjuntos sí se eliminan en cascada.

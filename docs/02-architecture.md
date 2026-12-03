@@ -16,15 +16,23 @@ El sistema sigue una arquitectura REST multicapa desacoplada, donde cada respons
 
 El sistema se compone de los siguientes módulos funcionales, todos desarrollados e integrados:
 
-| Módulo | Descripción | Backend | Frontend | Estado |
-| :--- | :--- | :--- | :--- | :---: |
-| Autenticación y sesión | Login con JWT y protección de rutas. | AuthController, JwtService | Login, AuthContext | Implementado |
-| Usuarios y roles | Alta, cambio de rol y baja de usuarios con control de acceso por rol (ADMIN / OPERATOR). | UserController | Users | Implementado |
-| Clientes | Alta, edición y baja de clientes, con validación de DNI/CUIT/CUIL y teléfono. | ClientController | Clients | Implementado |
-| Contratos | Alta, edición y baja de contratos con estado calculado automáticamente según las fechas. | ContractController | Contracts | Implementado |
-| Vencimientos y dashboard | Indicadores, gráficos y recálculo programado diario de estados. | ContractStatusScheduler | Dashboard | Implementado |
-| Auditoría | Historial de acciones sobre cada contrato. | ContractAuditLog | Historial en Contratos | Implementado |
-| Adjuntos PDF | Carga, listado y descarga de PDF por contrato (máx. 10 MB). | ContractAttachmentService | ContractAttachments | Implementado |
+## Módulos del Sistema
+
+El sistema se compone de los siguientes módulos funcionales, todos desarrollados e integrados:
+
+| Módulo | Descripción | Operaciones exclusivas de ADMIN | Backend | Frontend |
+| :--- | :--- | :--- | :--- | :--- |
+| Autenticación y sesión | Login con JWT y protección de rutas. | — | AuthController, JwtService | Login, AuthContext |
+| Usuarios y roles | Alta, cambio de rol y baja de usuarios con control de acceso por rol. | Todo el módulo | UserController | Users |
+| Clientes | Alta, edición y baja de clientes, con validación de DNI/CUIT/CUIL y teléfono. | Baja | ClientController | Clients |
+| Contratos | Alta, edición y baja de contratos; estado calculado por fechas o asignado manualmente ("En renovación"). | Baja | ContractController | Contracts |
+| Vencimientos y dashboard | Indicadores, gráficos y recálculo programado diario de estados. | — | ContractStatusScheduler | Dashboard |
+| Auditoría | Historial de acciones sobre cada contrato, incluidas las bajas. | Consulta de bajas e historial de contratos eliminados | ContractAuditLog, AuditController | Historial en Contratos, Bajas |
+| Adjuntos PDF | Carga, listado, descarga y eliminación de PDF por contrato (máx. 10 MB). | — (la eliminación está disponible para OPERATOR) | ContractAttachmentService | ContractAttachments |
+
+**Infraestructura y calidad (transversal):** documentación de la API con Swagger, base de datos PostgreSQL con Docker Compose, migraciones con Flyway, README de instalación y pruebas automatizadas (reglas de negocio, permisos por rol y adjuntos) en backend y frontend.
+
+**Mejoras futuras:** notificaciones por email, tipo de contrato, renovación automática con días de preaviso y validación avanzada de teléfonos.
 
 Las tablas que respaldan estos módulos están descritas en el diccionario de datos (`data-dictionary.md`) y en el diagrama entidad-relación (`01-der-database.md`).
 
@@ -57,6 +65,8 @@ Las acciones auditadas son:
 - `UPDATED`: modificación de los datos de un contrato.
 - `STATUS_CHANGED`: cambio de estado del contrato.
 - `ATTACHMENT_ADDED`: incorporación de un archivo adjunto a un contrato.
+- `ATTACHMENT_DELETED`: eliminación de un archivo adjunto.
+- `DELETED`: eliminación de un contrato.
 
 Cada registro almacena:
 
@@ -71,6 +81,12 @@ Cuando se incorpora un archivo adjunto, el detalle de auditoría registra su nom
 Los cambios de estado realizados automáticamente por el sistema se registran con `SYSTEM` como usuario ejecutor.
 
 Los registros son persistidos mediante `ContractAuditLogRepository` en la tabla `contract_audit_log`.
+Al eliminar un contrato se registra primero una acción `DELETED` (con id, título y cliente en el detalle) y la operación se ejecuta en una única transacción. Los registros de auditoría no se eliminan: `contract_id` pasa a NULL y la columna `contract_ref` conserva el identificador original. Los administradores pueden consultar las bajas y el historial completo de un contrato eliminado:
+
+- `GET /api/audit/deleted-contracts`: lista de bajas (solo ADMIN).
+- `GET /api/audit/deleted-contracts/{id}`: historial completo del contrato eliminado (solo ADMIN).
+
+El único historial que no se puede reconstruir es el contenido de los PDF adjuntos, que se eliminan con el contrato; la auditoría conserva el registro de su carga.
 
 El historial puede consultarse mediante:
 
@@ -114,14 +130,21 @@ Las operaciones de carga, listado y descarga requieren autenticación mediante J
 Además, el backend verifica que el archivo solicitado pertenezca al contrato indicado en la URL.
 
 El listado consulta solo los metadatos de los adjuntos, sin leer el contenido binario de la base de datos; este se lee únicamente en la descarga.
+
 Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente mediante una clave foránea con `ON DELETE CASCADE`.
+
 Si el archivo supera los 10 MB, la API responde `413 Payload Too Large`, tanto cuando lo detecta Spring (límite multipart) como cuando lo detecta el servicio. Las demás validaciones responden `400 Bad Request`.
+
+### Eliminación de adjuntos
+
+Los usuarios `OPERATOR` y `ADMIN` pueden eliminar un adjunto, por ejemplo ante un error de carga. El backend verifica que el archivo pertenezca al contrato indicado y registra una acción `ATTACHMENT_DELETED` con el nombre del archivo.
 
 ### Endpoints asociados
 
 - `POST /api/contracts/{id}/attachments`: subir un PDF.
 - `GET /api/contracts/{id}/attachments`: listar los adjuntos de un contrato.
 - `GET /api/contracts/{id}/attachments/{attachmentId}`: descargar un adjunto.
+- `DELETE /api/contracts/{id}/attachments/{attachmentId}`: eliminar un adjunto (ADMIN y OPERATOR).
 
 ---
 
@@ -162,6 +185,7 @@ sequenceDiagram
         end
     end
 ```
+Sin token, con token inválido o vencido, la API responde `401 Unauthorized`; con token válido pero sin el rol requerido, `403 Forbidden`.
 
 ## 6. Arranque del sistema
 

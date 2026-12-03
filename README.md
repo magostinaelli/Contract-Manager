@@ -144,6 +144,11 @@ Todos los endpoints de adjuntos requieren autenticación mediante JWT.
 - `POST /api/contracts/{id}/attachments` — Adjuntar un PDF a un contrato (requiere token).
 - `GET /api/contracts/{id}/attachments` — Listar los archivos adjuntos de un contrato (requiere token).
 - `GET /api/contracts/{id}/attachments/{attachmentId}` — Descargar un PDF adjunto (requiere token).
+- `DELETE /api/contracts/{id}/attachments/{attachmentId}` — Eliminar un adjunto (requiere token; ADMIN y OPERATOR).
+### Auditoría de bajas (solo ADMIN)
+
+- `GET /api/audit/deleted-contracts` — Listar los contratos eliminados.
+- `GET /api/audit/deleted-contracts/{id}` — Historial completo de un contrato eliminado.
 
 ### Clientes
 
@@ -152,15 +157,14 @@ Todos los endpoints de adjuntos requieren autenticación mediante JWT.
 - `PUT /api/clients/{id}` — Modificar un cliente (requiere token).
 - `DELETE /api/clients/{id}` — Eliminar un cliente (requiere rol ADMIN).
 
-> **Seguridad:** El inicio de sesión (`POST /api/auth/login`) y las rutas de documentación Swagger son públicas. La administración de usuarios (`/api/users/**`) requiere rol ADMIN. Las operaciones DELETE también están restringidas a usuarios con rol ADMIN. Las operaciones de adjuntos requieren autenticación JWT, tanto para subir como para listar y descargar archivos.
-
+> **Seguridad:** El inicio de sesión (`POST /api/auth/login`) y las rutas de documentación Swagger son públicas. La administración de usuarios (`/api/users/**`) y la consulta de bajas de contratos (`/api/audit/**`) requieren rol ADMIN. Las operaciones DELETE también están restringidas a ADMIN, salvo la eliminación de adjuntos, disponible también para OPERATOR. Sin token (o con token vencido) la API responde `401`; con token válido pero sin el rol requerido, `403`.
 ### Respuestas de error
 
 Los errores devuelven siempre un objeto JSON: `{"error": "mensaje"}` en general, o `{"campo": "mensaje"}` cuando el error pertenece a un campo del formulario.
 
 | Estado HTTP | Cuándo ocurre |
 | :---: | :--- |
-| 400 | Validación fallida, DNI/CUIT/CUIL inválido (`{"taxId": "..."}`) o archivo adjunto inválido. |
+| 400 | Validación fallida, DNI/CUIT/CUIL inválido (`{"taxId": "..."}`), fecha de fin anterior a la de inicio o archivo adjunto inválido. |
 | 401 | Credenciales inválidas en el login, o token ausente, inválido o vencido. |
 | 403 | Autenticado, pero sin permiso por rol (por ejemplo, un OPERATOR intentando un DELETE). |
 | 404 | Recurso inexistente. |
@@ -184,8 +188,8 @@ El sistema permite asociar varios archivos PDF a un mismo contrato.
 - Cada adjunto registra el nombre original, tamaño, usuario que lo subió y fecha y hora de carga.
 - Los endpoints de carga, listado y descarga requieren autenticación JWT.
 - Un adjunto solo puede descargarse si pertenece al contrato indicado en la URL.
-- Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente mediante una clave foránea con `ON DELETE CASCADE`.
-
+- Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente (`ON DELETE CASCADE`); la auditoría conserva el registro de que existieron.
+- Los adjuntos pueden eliminarse (ADMIN y OPERATOR), por ejemplo ante un error de carga; la eliminación queda auditada.
 ---
 
 ## 👤 Administración de usuarios
@@ -213,6 +217,8 @@ Las acciones auditadas son:
 - `UPDATED` — Actualización de los datos de un contrato.
 - `STATUS_CHANGED` — Cambio de estado de un contrato.
 - `ATTACHMENT_ADDED` — Incorporación de un archivo adjunto a un contrato.
+- `ATTACHMENT_DELETED` — Eliminación de un archivo adjunto.
+- `DELETED` — Eliminación de un contrato (el detalle guarda id, título y cliente).
 
 Cada registro de auditoría almacena:
 
@@ -223,11 +229,27 @@ Cada registro de auditoría almacena:
 
 Al adjuntar un archivo, el detalle de auditoría registra el nombre del PDF incorporado.
 
+La auditoría se conserva al eliminar un contrato: los administradores pueden consultar las bajas y el historial completo en la pantalla "Bajas" o mediante `GET /api/audit/deleted-contracts`.
+
 Los cambios de estado realizados automáticamente por el sistema se registran con `SYSTEM` como usuario ejecutor.
 
 El historial de un contrato puede consultarse mediante:
 
 `GET /api/contracts/{id}/audit`
+
+---
+## 🔄 Estado "En renovación"
+
+El estado de un contrato se calcula automáticamente según sus fechas. Al crear o editar un contrato se puede marcar la casilla "En renovación": el contrato queda congelado en `UNDER_RENEWAL` (el recálculo diario no lo modifica) hasta que se desmarca, y entonces el estado vuelve a calcularse por fechas. Un contrato congelado no suma en los indicadores de activos, por vencer ni monto comprometido del dashboard.
+
+---
+
+## 🧪 Pruebas
+
+- Backend, desde `backend/`: `./mvnw test`
+- Frontend, desde `frontend/`: `npm test`
+
+Más detalle en `docs/06-testing.md`.
 
 ---
 

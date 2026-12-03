@@ -4,4 +4,5 @@ export interface ContractRequest {
   startDate: string;
   endDate: string;
   amount: number;
+  underRenewal: boolean;
 }

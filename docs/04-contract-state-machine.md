@@ -4,8 +4,7 @@ El estado de cada contrato se determina automáticamente a partir de sus fechas
 de inicio y finalización, utilizando la fecha actual (`LocalDate.now()`) y la
 propiedad configurable `contract.expiring-soon-days`.
 
-El cálculo del estado se realiza al crear o modificar un contrato. Además, el sistema recalcula periódicamente los estados de los contratos en `DRAFT`, `ACTIVE` o `EXPIRING_SOON` (ver sección 4).
-
+El cálculo del estado se realiza al crear o modificar un contrato, salvo que esté marcado "En renovación". Además, el sistema recalcula periódicamente los estados de los contratos en `DRAFT`, `ACTIVE` o `EXPIRING_SOON` (ver sección 4).
 ## 1. Estados del Contrato
 
 Los estados disponibles son:
@@ -16,7 +15,7 @@ Los estados disponibles son:
 * `EXPIRING_SOON`: el contrato se encuentra vigente y dentro del período
   configurado como próximo a vencer.
 * `EXPIRED`: la fecha de finalización ya fue superada.
-* `UNDER_RENEWAL`: estado reservado para representar un proceso de renovación. No forma parte del cálculo automático y, en la versión actual, no existe una acción en la interfaz ni en la API para asignarlo; una edición del contrato recalcula el estado a partir de las fechas.
+* `UNDER_RENEWAL`: estado manual para los contratos en proceso de renovación o sin acuerdo. Se asigna marcando la casilla "En renovación" en el formulario de creación o edición, en cualquier estado del contrato. Mientras está marcada, el contrato queda congelado: el cálculo automático no lo modifica. Al desmarcarla, el estado se recalcula a partir de las fechas.
 
 ---
 
@@ -33,8 +32,7 @@ El backend determina el estado siguiendo las siguientes reglas:
    `EXPIRING_SOON`(la variable de expiringSoonDays se encuentra en el archivo application.properties).
 4. En cualquier otro caso, el contrato queda en `ACTIVE`.
 
-El valor de `status` no es enviado por el frontend al crear o modificar un
-contrato. El backend lo calcula automáticamente a partir de las fechas.
+El frontend solo envía un indicador `underRenewal`. Si es verdadero, el contrato queda en `UNDER_RENEWAL`; si es falso o no se envía, el backend calcula el estado a partir de las fechas.
 
 ---
 
@@ -54,8 +52,15 @@ stateDiagram-v2
     EXPIRING_SOON --> ACTIVE: Se extiende endDate
     EXPIRED --> ACTIVE: Se extiende endDate
 
-    UNDER_RENEWAL: Reservado (sin acción de asignación)
+    [*] --> UNDER_RENEWAL: Se crea con "En renovación"
+    DRAFT --> UNDER_RENEWAL: Se marca "En renovación"
+    ACTIVE --> UNDER_RENEWAL: Se marca "En renovación"
+    EXPIRING_SOON --> UNDER_RENEWAL: Se marca "En renovación"
+    EXPIRED --> UNDER_RENEWAL: Se marca "En renovación"
+    UNDER_RENEWAL --> ACTIVE: Se desmarca (se recalcula por fechas)
 ```
+Al desmarcar la casilla, el estado vuelve a DRAFT, ACTIVE, EXPIRING_SOON o EXPIRED según las fechas.
+
 
 ---
 
@@ -71,7 +76,7 @@ El proceso consulta los contratos en `DRAFT`, `ACTIVE` o `EXPIRING_SOON` y calcu
 
 Si el estado calculado difiere del almacenado, el contrato se actualiza y se registra en la auditoría una entrada `STATUS_CHANGED` con `SYSTEM` como usuario ejecutor.
 
-Además, cualquier modificación de las fechas de un contrato recalcula su estado desde cualquier estado de origen. Por ejemplo, extender la `endDate` de un contrato vencido lo devuelve a `ACTIVE` o `EXPIRING_SOON`.
+Los contratos en `UNDER_RENEWAL` no se procesan: permanecen congelados hasta que se desmarca la casilla. Cualquier otra modificación de las fechas recalcula el estado desde cualquier estado de origen. Por ejemplo, extender la `endDate` de un contrato vencido lo devuelve a `ACTIVE` o `EXPIRING_SOON`.
 
 ---
 
@@ -94,3 +99,7 @@ genera un registro:
 
 Esto permite mantener trazabilidad sobre la evolución del estado de cada
 contrato.
+
+Marcar o desmarcar "En renovación" también genera un `STATUS_CHANGED` (por ejemplo, `ACTIVE -> UNDER_RENEWAL`).
+
+**Efecto en el dashboard:** un contrato congelado no se cuenta como activo ni como próximo a vencer, y no suma al monto comprometido. Sí aparece en la distribución por estado.

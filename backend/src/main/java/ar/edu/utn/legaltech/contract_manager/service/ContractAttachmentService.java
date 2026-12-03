@@ -122,4 +122,15 @@ public class ContractAttachmentService {
                 attachment.getUploadedAt()
         );
     }
+
+    @Transactional
+    public void delete(Long contractId, Long attachmentId, String performedBy) {
+        Contract contract = contractService.findById(contractId);
+        ContractAttachment attachment = findById(contractId, attachmentId);
+
+        String fileName = attachment.getFileName();
+
+        attachmentRepository.delete(attachment);
+        contractService.registerAttachmentDeleted(contract, performedBy, fileName);
+    }
 }

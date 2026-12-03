@@ -30,8 +30,7 @@ La base de datos está compuesta por cinco tablas principales:
 
 ### 2.1. Presentación del esquema
 
-La tabla central del modelo es CONTRACTS. Cada contrato pertenece a un único cliente (CLIENTS) y concentra dos tablas dependientes: CONTRACT_AUDIT_LOG, con el historial de acciones realizadas sobre el contrato, y CONTRACT_ATTACHMENTS, con los archivos PDF asociados. Al eliminar un contrato, ambas se eliminan en cascada.
-
+La tabla central del modelo es CONTRACTS. Cada contrato pertenece a un único cliente (CLIENTS) y concentra dos tablas dependientes: CONTRACT_AUDIT_LOG, con el historial de acciones realizadas sobre el contrato, y CONTRACT_ATTACHMENTS, con los archivos PDF asociados. Al eliminar un contrato, sus adjuntos se eliminan en cascada, mientras que su historial de auditoría se conserva: la clave foránea pasa a NULL (`ON DELETE SET NULL`) y la columna `contract_ref` guarda el identificador original.
 La tabla USERS es independiente: guarda las credenciales y el rol (ADMIN u OPERATOR) de quienes usan el sistema. No se relaciona mediante clave foránea con el resto; la auditoría y los adjuntos registran el nombre de usuario como texto, de modo que el historial se conserva aunque el usuario se elimine.
 
 Las relaciones del esquema son:
@@ -68,8 +67,9 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 | client_id | BIGINT | FK, NOT NULL | Identificador del cliente asociado. |
 | start_date | DATE | NOT NULL | Fecha de inicio del contrato. |
 | end_date | DATE | NOT NULL | Fecha de finalización del contrato. |
-| amount | NUMERIC(12,2) | NULL | Importe económico del contrato. |
+| amount | NUMERIC(12,2) | NULL | Importe económico del contrato. Todos los importes están expresados en pesos argentinos (ARS). |
 | status | VARCHAR(255) | NOT NULL, CHECK | Estado actual del contrato. |
+**Restricción adicional:** `CHECK (end_date >= start_date)`; la fecha de fin no puede ser anterior a la de inicio.
 
 **Valores permitidos para el campo status:**
 
@@ -79,7 +79,7 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 | ACTIVE | Activo. |
 | EXPIRING_SOON | Próximo a vencer. |
 | EXPIRED | Vencido. |
-| UNDER_RENEWAL | En proceso de renovación. |
+| UNDER_RENEWAL | En proceso de renovación. Se asigna de forma manual y congela el estado del contrato hasta que se desmarca. |
 
 ### 3.3. USERS
 
@@ -89,7 +89,7 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 |---|---|---|---|
 | id | BIGINT | PK, IDENTITY | Identificador único del usuario. |
 | username | VARCHAR(255) | NOT NULL, UNIQUE | Nombre de usuario. |
-| password | VARCHAR(255) | NOT NULL | Contraseña almacenada de forma segura mediante hash. |
+| password | VARCHAR(255) | NOT NULL | Hash BCrypt de la contraseña. Nunca se guarda en texto plano; el nombre del campo se mantiene por simplicidad. |
 | role | VARCHAR(255) | NOT NULL, CHECK | Rol asignado al usuario. |
 
 **Valores permitidos para el campo role:**
@@ -106,11 +106,12 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 | Campo | Tipo de dato | Restricciones | Descripción |
 |---|---|---|---|
 | id | BIGINT | PK, IDENTITY | Identificador único del registro. |
-| contract_id | BIGINT | FK, NOT NULL | Identificador del contrato relacionado. |
+| contract_id | BIGINT | FK, NULL | Contrato relacionado. Pasa a NULL si el contrato se elimina (`ON DELETE SET NULL`). |
+| contract_ref | BIGINT | NOT NULL | Identificador del contrato guardado como número simple, sin clave foránea. Permite atribuir el historial a un contrato ya eliminado. |
 | action | VARCHAR(255) | NOT NULL, CHECK | Tipo de acción realizada. |
-| performed_by | VARCHAR(255) | NOT NULL | Usuario que realizó la operación. |
+| performed_by | VARCHAR(255) | NOT NULL | Usuario que realizó la operación. Los cambios automáticos del recálculo programado se registran con el valor fijo `SYSTEM`. |
 | detail | VARCHAR(500) | NULL | Descripción detallada de la operación. |
-| created_at | TIMESTAMP | NOT NULL | Fecha y hora del registro. |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Fecha y hora del registro. |
 
 **Valores permitidos para el campo action:**
 
@@ -120,6 +121,8 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 | UPDATED | Modificación de un contrato. |
 | STATUS_CHANGED | Cambio de estado de un contrato. |
 | ATTACHMENT_ADDED | Incorporación de un archivo adjunto. |
+| ATTACHMENT_DELETED | Eliminación de un archivo adjunto. |
+| DELETED | Eliminación de un contrato. El detalle guarda id, título y cliente. |
 
 ### 3.5. CONTRACT_ATTACHMENTS
 
@@ -155,7 +158,8 @@ Las relaciones establecidas en la base de datos son las siguientes:
 - Cada contrato pertenece a un único cliente.
 - Un contrato puede tener múltiples registros de auditoría.
 - Un contrato puede tener múltiples archivos adjuntos.
-- Al eliminar un contrato, sus registros de auditoría y archivos adjuntos se eliminan automáticamente mediante `ON DELETE CASCADE`.
+- Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente mediante `ON DELETE CASCADE`.
+- Al eliminar un contrato, sus registros de auditoría se conservan: `contract_id` pasa a NULL (`ON DELETE SET NULL`) y `contract_ref` mantiene el identificador original. Antes de borrar, se registra una acción `DELETED` con el autor, la fecha y los datos básicos del contrato.
 - No existe eliminación en cascada configurada para la relación entre clientes y contratos.
 - Los campos performed_by (CONTRACT_AUDIT_LOG) y uploaded_by (CONTRACT_ATTACHMENTS) guardan el nombre de usuario como texto y no como clave foránea hacia USERS, de modo que el historial se conserva aunque el usuario sea eliminado.
 - Un cliente con contratos asociados no puede eliminarse: la regla se valida en la capa de servicio y la API responde 409 Conflict.
@@ -178,18 +182,20 @@ Todas las tablas cuentan con una clave primaria sobre el campo `id`, que identif
 | Tabla | Campo | Condición |
 |---|---|---|
 | CONTRACTS | status | Limita los estados a los valores definidos. |
+| CONTRACTS | start_date, end_date | Exige que `end_date` sea mayor o igual a `start_date`. |
 | USERS | role | Limita los roles a ADMIN y OPERATOR. |
-| CONTRACT_AUDIT_LOG | action | Limita las acciones a los valores definidos. |
+| CONTRACT_AUDIT_LOG | action | Limita las acciones a los valores definidos (incluye ATTACHMENT_DELETED y DELETED).|
 | CONTRACT_ATTACHMENTS | file_size | Exige un tamaño mayor a cero y menor o igual a 10 MB. |
 
 ### 5.4. Índices adicionales
 
-| Índice | Tabla | Campo |
-|---|---|---|
-| idx_contract_attachments_contract_id | CONTRACT_ATTACHMENTS | contract_id |
-
-Este índice permite optimizar las consultas de archivos adjuntos asociados a un contrato.
-
+| Índice | Tabla | Campo | Finalidad |
+|---|---|---|---|
+| idx_contract_attachments_contract_id | CONTRACT_ATTACHMENTS | contract_id | Consulta de adjuntos de un contrato. |
+| idx_contracts_client_id | CONTRACTS | client_id | Consulta de contratos de un cliente (PostgreSQL no indexa las claves foráneas automáticamente). |
+| idx_contract_audit_log_contract_id | CONTRACT_AUDIT_LOG | contract_id | Consulta del historial de un contrato. |
+| idx_contract_audit_log_contract_ref | CONTRACT_AUDIT_LOG | contract_ref | Consulta del historial de un contrato eliminado. |
+| idx_contracts_status_end_date | CONTRACTS | status, end_date | Panel de vencimientos y recálculo diario de estados. |
 ## 6. Tipos de datos utilizados
 
 | Tipo | Descripción |
@@ -210,6 +216,7 @@ Este índice permite optimizar las consultas de archivos adjuntos asociados a un
 - Las restricciones `CHECK` garantizan que determinados atributos respeten los valores permitidos.
 - Los archivos adjuntos se almacenan directamente en PostgreSQL mediante el tipo `BYTEA`.
 - El campo `uploaded_at` utiliza `CURRENT_TIMESTAMP` como valor predeterminado.
+- El campo `created_at` de la auditoría utiliza `CURRENT_TIMESTAMP` como valor predeterminado, igual que `uploaded_at`.
 
 ## 8. Gestión de versiones del esquema
 
@@ -219,4 +226,22 @@ Cada migración representa una modificación controlada del esquema de la base d
 
 Este diccionario documenta la estructura funcional y técnica de las tablas principales del sistema Contract Manager.
 
+
+## 9. Decisiones de diseño y mejoras futuras
+
+**Decisiones de diseño**
+
+- **Auditoría independiente del ciclo de vida del contrato:** el historial se conserva al eliminar un contrato, con el mismo criterio que ya se aplica a los usuarios (el autor se guarda como texto).
+- **Moneda única:** todos los importes están en pesos argentinos (ARS); no se almacena el tipo de moneda.
+- **Umbral de próximo vencimiento configurable:** el período de `EXPIRING_SOON` se define en la propiedad `contract.expiring-soon-days` (por defecto, 30 días).
+- **Zona horaria:** las columnas usan `TIMESTAMP` y la zona horaria de la aplicación se configura en Hibernate (`America/Argentina/Buenos_Aires`).
+
+**Mejoras futuras**
+
+- Tipo de contrato (alquiler, proveedor, servicio, laboral) para filtrar y mostrar métricas.
+- Datos de renovación automática y días de preaviso.
+- Fechas `created_at` y `updated_at` en clientes y contratos.
+- `content_type` y checksum de los adjuntos.
+- `TIMESTAMPTZ` en lugar de `TIMESTAMP`.
+- Índice único parcial sobre `tax_id` para evitar clientes duplicados.
 

@@ -136,6 +136,26 @@
   opacity: 0.6;
 }
 
+.checkboxField {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.checkboxField input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.checkboxField label {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 @media (max-width: 480px) {
   .overlay {
     align-items: flex-start;

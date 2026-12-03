@@ -7,6 +7,7 @@ import ar.edu.utn.legaltech.contract_manager.dto.ContractResponse;
 import ar.edu.utn.legaltech.contract_manager.dto.DashboardResponse;
 import ar.edu.utn.legaltech.contract_manager.model.Client;
 import ar.edu.utn.legaltech.contract_manager.model.Contract;
+import ar.edu.utn.legaltech.contract_manager.model.ContractStatus;
 import ar.edu.utn.legaltech.contract_manager.service.ClientService;
 import ar.edu.utn.legaltech.contract_manager.service.ContractService;
 import jakarta.validation.Valid;
@@ -139,6 +140,10 @@ public class ContractController {
         contract.setEndDate(request.getEndDate());
         contract.setAmount(request.getAmount());
 
+        if (request.isUnderRenewal()) {
+            contract.setStatus(ContractStatus.UNDER_RENEWAL);
+        }
+
         return contract;
     }
 
@@ -243,5 +248,20 @@ public class ContractController {
                 )
                 .contentLength(attachment.getFileSize())
                 .body(attachment.getFileData());
+    }
+
+    @Operation(
+            summary = "Eliminar un adjunto",
+            description = "Elimina el PDF indicado, siempre que pertenezca al contrato. Disponible para ADMIN y OPERATOR.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @DeleteMapping("/{id}/attachments/{attachmentId}")
+    public ResponseEntity<Void> deleteAttachment(
+            @PathVariable Long id,
+            @PathVariable Long attachmentId,
+            Authentication authentication
+    ) {
+        contractAttachmentService.delete(id, attachmentId, authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 }

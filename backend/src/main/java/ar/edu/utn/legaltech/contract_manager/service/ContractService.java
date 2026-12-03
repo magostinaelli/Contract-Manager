@@ -53,10 +53,12 @@ public class ContractService {
     public Contract save(Contract contract, String performedBy) {
         validateDates(contract.getStartDate(), contract.getEndDate());
 
-        contract.setStatus(calculateStatus(
-                contract.getStartDate(),
-                contract.getEndDate()
-        ));
+        if (contract.getStatus() != ContractStatus.UNDER_RENEWAL) {
+            contract.setStatus(calculateStatus(
+                    contract.getStartDate(),
+                    contract.getEndDate()
+            ));
+        }
 
         Contract saved = contractRepository.save(contract);
         logAudit(saved, AuditAction.CREATED, performedBy, "Contrato creado");
@@ -74,7 +76,11 @@ public class ContractService {
         existing.setStartDate(data.getStartDate());
         existing.setEndDate(data.getEndDate());
         existing.setAmount(data.getAmount());
-        existing.setStatus(calculateStatus(existing.getStartDate(), existing.getEndDate()));
+        existing.setStatus(
+                data.getStatus() == ContractStatus.UNDER_RENEWAL
+                        ? ContractStatus.UNDER_RENEWAL
+                        : calculateStatus(existing.getStartDate(), existing.getEndDate())
+        );
 
         Contract updated = contractRepository.save(existing);
         logAudit(updated, AuditAction.UPDATED, performedBy, "Contrato actualizado");
@@ -276,5 +282,14 @@ public class ContractService {
         log.setDetail(detail);
         log.setCreatedAt(LocalDateTime.now());
         contractAuditLogRepository.save(log);
+    }
+
+    public void registerAttachmentDeleted(Contract contract, String performedBy, String fileName) {
+        logAudit(
+                contract,
+                AuditAction.ATTACHMENT_DELETED,
+                performedBy,
+                "Archivo adjunto eliminado: " + fileName
+        );
     }
 }
