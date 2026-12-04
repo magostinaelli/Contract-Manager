@@ -20,7 +20,7 @@ erDiagram
 
     CLIENTS {
         bigint id PK
-        varchar name "NOT NULL"
+        varchar name UK "NOT NULL"
         varchar tax_id
         varchar email
         varchar phone_country_code
@@ -29,7 +29,7 @@ erDiagram
 
     CONTRACTS {
         bigint id PK
-        varchar title "NOT NULL"
+        varchar title UK "NOT NULL"
         bigint client_id FK "NOT NULL"
         date start_date "NOT NULL"
         date end_date "NOT NULL"
@@ -67,3 +67,4 @@ erDiagram
     
 ```
 > `CONTRACT_AUDIT_LOG.contract_id` pasa a `NULL` cuando se elimina el contrato (`ON DELETE SET NULL`), pero `contract_ref` conserva el id original, por lo que el historial sigue siendo atribuible a ese contrato. Los adjuntos sí se eliminan en cascada.
+> `CLIENTS.name` es único sin distinguir mayúsculas. `CONTRACTS.title` es único por cliente (junto con `client_id`), también sin distinguir mayúsculas.

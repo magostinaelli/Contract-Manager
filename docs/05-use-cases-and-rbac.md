@@ -56,6 +56,8 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * **Como** `OPERATOR` o `ADMIN`
 * **Quiero** registrar, editar y consultar contratos asociándolos a un `Client` existente
 * **Para** mantener el control centralizado de los acuerdos comerciales de la empresa.
+* No pueden existir dos contratos con el mismo título para un mismo cliente, sin distinguir mayúsculas: la API responde `409 Conflict`.
+* No pueden existir dos clientes con el mismo nombre, sin distinguir mayúsculas: la API responde `409 Conflict`.
 
 **Criterios de Aceptación:**
 

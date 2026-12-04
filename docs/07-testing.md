@@ -43,12 +43,14 @@ npm test
 - Estado manual "En renovación": al crear o editar queda congelado en `UNDER_RENEWAL`, se audita el cambio y, al desmarcarlo, se recalcula por fechas.
 - Eliminación de contrato: registra `DELETED` con id, título y cliente, y luego elimina; error si el contrato no existe.
 - Historial de contratos eliminados: devuelve el historial completo solo si el contrato fue eliminado.
+- Rechazo de título duplicado para un mismo cliente al crear y al editar (`DuplicateResourceException`), sin persistir ni auditar.
 
 - **`ClientServiceTest`**
 - Normalización del DNI/CUIT/CUIL: DNI de 7 y 8 dígitos, con puntos, CUIT con y sin formato y con espacios.
 - Valores nulos o vacíos se almacenan como `null`.
 - Valores inválidos (letras, longitudes incorrectas) lanzan `InvalidTaxIdException` y no se persisten.
 - No se puede eliminar un cliente con contratos asociados.
+- Rechazo de nombre duplicado al crear y al editar (`DuplicateResourceException`), sin persistir; se permite guardar un cliente conservando su propio nombre.
 
 **`UserServiceTest`**
 - Alta de usuario con contraseña hasheada.

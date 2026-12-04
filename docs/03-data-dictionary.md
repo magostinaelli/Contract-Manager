@@ -56,6 +56,8 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 | phone_country_code | VARCHAR(5) | NULL | Código telefónico internacional. |
 | phone_number | VARCHAR(20) | NULL | Número telefónico del cliente. |
 
+**Restricción adicional:** el nombre es único sin distinguir mayúsculas ni minúsculas (índice único `uq_clients_name_lower` sobre `LOWER(name)`).
+
 ### 3.2. CONTRACTS
 
 **Descripción:** Almacena los contratos registrados en el sistema, incluyendo sus datos principales, fechas, importes y estados.
@@ -69,7 +71,11 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 | end_date | DATE | NOT NULL | Fecha de finalización del contrato. |
 | amount | NUMERIC(12,2) | NULL | Importe económico del contrato. Todos los importes están expresados en pesos argentinos (ARS). |
 | status | VARCHAR(255) | NOT NULL, CHECK | Estado actual del contrato. |
-**Restricción adicional:** `CHECK (end_date >= start_date)`; la fecha de fin no puede ser anterior a la de inicio.
+
+**Restricciones adicionales:**
+
+- `CHECK (end_date >= start_date)`: la fecha de fin no puede ser anterior a la de inicio.
+- El título es único por cliente, sin distinguir mayúsculas ni minúsculas (índice único `uq_contracts_client_title_lower` sobre `(client_id, LOWER(title))`). Dos clientes distintos pueden tener contratos con el mismo título.
 
 **Valores permitidos para el campo status:**
 
@@ -156,6 +162,7 @@ Las relaciones establecidas en la base de datos son las siguientes:
 
 - Un cliente puede tener múltiples contratos.
 - Cada contrato pertenece a un único cliente.
+- No pueden existir dos clientes con el mismo nombre, ni dos contratos con el mismo título para un mismo cliente, sin distinguir mayúsculas. La regla se valida en la capa de servicio y, ante dos usuarios guardando a la vez, la garantiza el índice único; la API responde 409 Conflict.
 - Un contrato puede tener múltiples registros de auditoría.
 - Un contrato puede tener múltiples archivos adjuntos.
 - Al eliminar un contrato, sus archivos adjuntos se eliminan automáticamente mediante `ON DELETE CASCADE`.
@@ -176,6 +183,8 @@ Todas las tablas cuentan con una clave primaria sobre el campo `id`, que identif
 | Tabla | Campo | Descripción |
 |---|---|---|
 | USERS | username | Impide registrar nombres de usuario duplicados. |
+| CLIENTS | name | Impide registrar clientes con el mismo nombre, sin distinguir mayúsculas. |
+| CONTRACTS | client_id, title | Impide registrar dos contratos con el mismo título para un mismo cliente, sin distinguir mayúsculas. |
 
 ### 5.3. Restricciones CHECK
 
@@ -235,6 +244,7 @@ Este diccionario documenta la estructura funcional y técnica de las tablas prin
 - **Moneda única:** todos los importes están en pesos argentinos (ARS); no se almacena el tipo de moneda.
 - **Umbral de próximo vencimiento configurable:** el período de `EXPIRING_SOON` se define en la propiedad `contract.expiring-soon-days` (por defecto, 30 días).
 - **Zona horaria:** las columnas usan `TIMESTAMP` y la zona horaria de la aplicación se configura en Hibernate (`America/Argentina/Buenos_Aires`).
+- **Unicidad sin distinguir mayúsculas:** el nombre de cliente y el título de contrato (por cliente) se protegen con índices únicos sobre `LOWER(...)`, porque un `UNIQUE` común de PostgreSQL compara el texto tal cual y trataría "Acme" y "acme" como distintos.
 
 **Mejoras futuras**
 

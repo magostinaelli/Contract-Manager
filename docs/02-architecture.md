@@ -209,5 +209,7 @@ Al iniciar la aplicación se ejecutan dos procesos:
 | `DuplicateResourceException` | 409 | `{"error": "mensaje"}` (por ejemplo, username repetido) |
 | `FileTooLargeException` y `MaxUploadSizeExceededException` | 413 | `{"error": "mensaje"}` |
 | `InvalidDateRangeException` | 400 | `{"error": "mensaje"}` (fecha de fin anterior a la de inicio) |
+| `DuplicateResourceException` | 409 | `{"error": "mensaje"}` (username repetido, nombre de cliente repetido o título de contrato repetido para un mismo cliente) |
+| `DataIntegrityViolationException` | 409 | `{"error": "mensaje"}` (violación de un índice único cuando dos usuarios guardan el mismo dato a la vez) |
 
 Cada error de validación de DNI/CUIT/CUIL usa la clave `taxId` para que el frontend lo muestre debajo del campo correspondiente.

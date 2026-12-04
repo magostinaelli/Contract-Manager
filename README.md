@@ -168,7 +168,7 @@ Los errores devuelven siempre un objeto JSON: `{"error": "mensaje"}` en general,
 | 401 | Credenciales inválidas en el login, o token ausente, inválido o vencido. |
 | 403 | Autenticado, pero sin permiso por rol (por ejemplo, un OPERATOR intentando un DELETE). |
 | 404 | Recurso inexistente. |
-| 409 | Regla de negocio o duplicado (username repetido, eliminar el propio usuario, eliminar un cliente con contratos). |
+| 409 | Regla de negocio o duplicado (username repetido, nombre de cliente repetido, título de contrato repetido para el mismo cliente, eliminar el propio usuario, eliminar un cliente con contratos). |
 | 413 | Archivo adjunto de más de 10 MB. |
 
 ---
