@@ -2,6 +2,7 @@ package ar.edu.utn.legaltech.contract_manager.service;
 
 import ar.edu.utn.legaltech.contract_manager.exception.InvalidTaxIdException;
 import ar.edu.utn.legaltech.contract_manager.exception.ResourceNotFoundException;
+import ar.edu.utn.legaltech.contract_manager.exception.DuplicateResourceException;
 import ar.edu.utn.legaltech.contract_manager.model.Client;
 import ar.edu.utn.legaltech.contract_manager.repository.ClientRepository;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractRepository;
@@ -30,7 +31,9 @@ public class ClientService {
     }
 
     public Client save(Client client) {
+        client.setName(client.getName().trim());    
         client.setTaxId(normalizeTaxId(client.getTaxId()));
+        validateUniqueName(client);
         return clientRepository.save(client);
     }
 
@@ -71,4 +74,16 @@ public class ClientService {
 
         return normalized;
     }
+
+    private void validateUniqueName(Client client) {
+        boolean exists = client.getId() == null
+                ? clientRepository.existsByNameIgnoreCase(client.getName())
+                : clientRepository.existsByNameIgnoreCaseAndIdNot(client.getName(), client.getId());
+
+        if (exists) {
+            throw new DuplicateResourceException(
+                    "Ya existe un cliente con el nombre: " + client.getName()
+            );
+        }
+    }    
 }

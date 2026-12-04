@@ -5,6 +5,8 @@ import ar.edu.utn.legaltech.contract_manager.dto.DashboardResponse;
 import ar.edu.utn.legaltech.contract_manager.dto.MonthlyExpirationResponse;
 import ar.edu.utn.legaltech.contract_manager.exception.InvalidDateRangeException;
 import ar.edu.utn.legaltech.contract_manager.exception.ResourceNotFoundException;
+import ar.edu.utn.legaltech.contract_manager.exception.DuplicateResourceException;
+import ar.edu.utn.legaltech.contract_manager.model.Client;
 import ar.edu.utn.legaltech.contract_manager.model.AuditAction;
 import ar.edu.utn.legaltech.contract_manager.model.Contract;
 import ar.edu.utn.legaltech.contract_manager.model.ContractAuditLog;
@@ -51,6 +53,8 @@ public class ContractService {
     }
 
     public Contract save(Contract contract, String performedBy) {
+        contract.setTitle(contract.getTitle().trim());
+        validateUniqueTitle(contract.getClient(), contract.getTitle(), null);    
         validateDates(contract.getStartDate(), contract.getEndDate());
 
         if (contract.getStatus() != ContractStatus.UNDER_RENEWAL) {
@@ -69,6 +73,8 @@ public class ContractService {
     public Contract update(Long id, Contract data, String performedBy) {
         validateDates(data.getStartDate(), data.getEndDate());
         Contract existing = findById(id);
+        data.setTitle(data.getTitle().trim());
+        validateUniqueTitle(data.getClient(), data.getTitle(), id);
         ContractStatus previousStatus = existing.getStatus();
 
         existing.setTitle(data.getTitle());
@@ -272,6 +278,20 @@ public class ContractService {
             );
         }
     }
+
+    private void validateUniqueTitle(Client client, String title, Long id) {
+        boolean exists = id == null
+                ? contractRepository.existsByClientAndTitleIgnoreCase(client, title)
+                : contractRepository.existsByClientAndTitleIgnoreCaseAndIdNot(client, title, id);
+
+        if (exists) {
+            throw new DuplicateResourceException(
+                    "Ya existe un contrato con el título \"" + title
+                            + "\" para el cliente " + client.getName()
+            );
+        }
+    }
+
 
     private void logDeletedAudit(Long contractRef, String performedBy, String detail) {
         ContractAuditLog log = new ContractAuditLog();

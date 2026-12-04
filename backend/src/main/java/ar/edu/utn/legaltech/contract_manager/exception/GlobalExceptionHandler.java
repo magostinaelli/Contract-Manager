@@ -6,6 +6,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -77,4 +78,21 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleInvalidDateRange(InvalidDateRangeException ex) {
         return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
     }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        String cause = String.valueOf(ex.getMostSpecificCause().getMessage());
+
+        String message;
+        if (cause.contains("uq_clients_name_lower")) {
+            message = "Ya existe un cliente con ese nombre";
+        } else if (cause.contains("uq_contracts_client_title_lower")) {
+            message = "Ya existe un contrato con ese título para el cliente";
+        } else {
+            message = "La operación viola una restricción de integridad de datos";
+        }
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", message));
+    }
+
 }

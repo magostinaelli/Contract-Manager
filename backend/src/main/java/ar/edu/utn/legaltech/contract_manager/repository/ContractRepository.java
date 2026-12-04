@@ -16,6 +16,8 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     long countByStatus(ContractStatus status);
 
     boolean existsByClient(Client client);
+    boolean existsByClientAndTitleIgnoreCase(Client client, String title);
+    boolean existsByClientAndTitleIgnoreCaseAndIdNot(Client client, String title, Long id);
 
     List<Contract> findByStatusInAndEndDateBetween(
             List<ContractStatus> statuses,
