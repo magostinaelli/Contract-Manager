@@ -2,6 +2,7 @@ package ar.edu.utn.legaltech.contract_manager.service;
 
 import ar.edu.utn.legaltech.contract_manager.exception.InvalidDateRangeException;
 import ar.edu.utn.legaltech.contract_manager.exception.ResourceNotFoundException;
+import ar.edu.utn.legaltech.contract_manager.exception.DuplicateResourceException;
 import ar.edu.utn.legaltech.contract_manager.model.*;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractAuditLogRepository;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractRepository;
@@ -290,4 +291,39 @@ class ContractServiceTest {
         assertThat(contractService.updateStatuses()).isZero();
         verify(auditRepository, never()).save(any());
     }
+
+    @Test
+    void save_whenTitleAlreadyExistsForClient_throwsAndDoesNotPersist() {
+        Client client = new Client();
+        client.setName("Cliente Test");
+        Contract contract = contract(-10, 100);
+        contract.setClient(client);
+        when(contractRepository.existsByClientAndTitleIgnoreCase(client, "Contrato de prueba"))
+                .thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class,
+                () -> contractService.save(contract, "admin"));
+
+        verify(contractRepository, never()).save(any());
+        verify(auditRepository, never()).save(any());
+    }
+
+    @Test
+    void update_whenTitleBelongsToAnotherContract_throwsAndDoesNotPersist() {
+        Client client = new Client();
+        client.setName("Cliente Test");
+        Contract existing = contract(-10, 100);
+        existing.setId(5L);
+        when(contractRepository.findById(5L)).thenReturn(Optional.of(existing));
+
+        Contract data = contract(-10, 100);
+        data.setClient(client);
+        when(contractRepository.existsByClientAndTitleIgnoreCaseAndIdNot(client, "Contrato de prueba", 5L))
+                .thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class,
+                () -> contractService.update(5L, data, "admin"));
+
+        verify(contractRepository, never()).save(any());
+    }    
 }

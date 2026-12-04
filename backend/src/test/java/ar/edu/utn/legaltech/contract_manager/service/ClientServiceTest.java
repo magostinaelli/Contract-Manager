@@ -1,6 +1,7 @@
 package ar.edu.utn.legaltech.contract_manager.service;
 
 import ar.edu.utn.legaltech.contract_manager.exception.InvalidTaxIdException;
+import ar.edu.utn.legaltech.contract_manager.exception.DuplicateResourceException;
 import ar.edu.utn.legaltech.contract_manager.model.Client;
 import ar.edu.utn.legaltech.contract_manager.repository.ClientRepository;
 import ar.edu.utn.legaltech.contract_manager.repository.ContractRepository;
@@ -84,6 +85,40 @@ class ClientServiceTest {
 
         verify(clientRepository, never()).save(any());
     }
+
+@Test
+void save_whenNameAlreadyExists_throwsAndDoesNotPersist() {
+    when(clientRepository.existsByNameIgnoreCase("Cliente Test")).thenReturn(true);
+
+    assertThrows(DuplicateResourceException.class,
+            () -> clientService.save(clientWithTaxId("12345678")));
+
+    verify(clientRepository, never()).save(any());
+}
+
+    @Test
+    void save_whenEditingAndNameBelongsToAnotherClient_throws() {
+        Client client = clientWithTaxId("12345678");
+        client.setId(5L);
+        when(clientRepository.existsByNameIgnoreCaseAndIdNot("Cliente Test", 5L)).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> clientService.save(client));
+
+        verify(clientRepository, never()).save(any());
+    }
+
+    @Test
+    void save_whenEditingKeepingItsOwnName_saves() {
+        Client client = clientWithTaxId("12345678");
+        client.setId(5L);
+        when(clientRepository.existsByNameIgnoreCaseAndIdNot("Cliente Test", 5L)).thenReturn(false);
+        when(clientRepository.save(any(Client.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Client saved = clientService.save(client);
+
+        assertThat(saved.getName()).isEqualTo("Cliente Test");
+    }
+
 
     @Test
     void delete_whenClientHasContracts_throwsIllegalState() {
