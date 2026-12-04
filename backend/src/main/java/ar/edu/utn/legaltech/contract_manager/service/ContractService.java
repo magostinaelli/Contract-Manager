@@ -53,9 +53,9 @@ public class ContractService {
     }
 
     public Contract save(Contract contract, String performedBy) {
-        contract.setTitle(contract.getTitle().trim());
-        validateUniqueTitle(contract.getClient(), contract.getTitle(), null);    
         validateDates(contract.getStartDate(), contract.getEndDate());
+        contract.setTitle(contract.getTitle().trim());
+        validateUniqueTitle(contract.getClient(), contract.getTitle(), null);
 
         if (contract.getStatus() != ContractStatus.UNDER_RENEWAL) {
             contract.setStatus(calculateStatus(

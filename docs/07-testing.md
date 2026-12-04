@@ -45,7 +45,7 @@ npm test
 - Historial de contratos eliminados: devuelve el historial completo solo si el contrato fue eliminado.
 - Rechazo de título duplicado para un mismo cliente al crear y al editar (`DuplicateResourceException`), sin persistir ni auditar.
 
-- **`ClientServiceTest`**
+**`ClientServiceTest`**
 - Normalización del DNI/CUIT/CUIL: DNI de 7 y 8 dígitos, con puntos, CUIT con y sin formato y con espacios.
 - Valores nulos o vacíos se almacenan como `null`.
 - Valores inválidos (letras, longitudes incorrectas) lanzan `InvalidTaxIdException` y no se persisten.
@@ -108,12 +108,10 @@ npm test
 
 | Capa | Archivos / clases | Pruebas | Fallos | Errores | Omitidas | Resultado |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Backend | 6 clases | 65 | 0 | 0 | 0 | `BUILD SUCCESS` |
+| Backend | 6 clases | 70 | 0 | 0 | 0 | `BUILD SUCCESS` |
 | Frontend | 4 archivos | 35 | 0 | 0 | 0 | Todas aprobadas |
 
-Fecha de la última ejecución: backend 03/12/2026, frontend 03/12/2026.
-
-Fecha de la última ejecución: backend 02/12/2026, frontend 01/12/2026.
+Fecha de la última ejecución: backend 04/12/2026, frontend 04/12/2026.
 
 ## 5. Limitaciones y mejoras futuras
 
@@ -122,4 +120,4 @@ Fecha de la última ejecución: backend 02/12/2026, frontend 01/12/2026.
 - Los servicios `AuthService` y `ContractAttachmentService` no tienen pruebas unitarias propias.
 - En el frontend no hay pruebas de las pantallas (páginas), de `AuthContext` ni de `ProtectedRoute`.
 - La baja de contratos y la eliminación de adjuntos se verifican con servicios simulados; el comportamiento real de la base (`ON DELETE SET NULL` y cascada de adjuntos) se comprobó manualmente.
-- `ContractAttachmentService` no tiene pruebas unitarias propias; la eliminación de adjuntos se cubre desde el controller.
+- La respuesta `409` ante violaciones de los índices únicos (carrera entre dos usuarios) depende del handler de `DataIntegrityViolationException` y se comprobó manualmente.

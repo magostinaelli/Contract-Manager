@@ -31,6 +31,7 @@ La base de datos está compuesta por cinco tablas principales:
 ### 2.1. Presentación del esquema
 
 La tabla central del modelo es CONTRACTS. Cada contrato pertenece a un único cliente (CLIENTS) y concentra dos tablas dependientes: CONTRACT_AUDIT_LOG, con el historial de acciones realizadas sobre el contrato, y CONTRACT_ATTACHMENTS, con los archivos PDF asociados. Al eliminar un contrato, sus adjuntos se eliminan en cascada, mientras que su historial de auditoría se conserva: la clave foránea pasa a NULL (`ON DELETE SET NULL`) y la columna `contract_ref` guarda el identificador original.
+
 La tabla USERS es independiente: guarda las credenciales y el rol (ADMIN u OPERATOR) de quienes usan el sistema. No se relaciona mediante clave foránea con el resto; la auditoría y los adjuntos registran el nombre de usuario como texto, de modo que el historial se conserva aunque el usuario se elimine.
 
 Las relaciones del esquema son:
@@ -56,7 +57,7 @@ El diagrama entidad-relación completo se encuentra en el documento `01-der-data
 | phone_country_code | VARCHAR(5) | NULL | Código telefónico internacional. |
 | phone_number | VARCHAR(20) | NULL | Número telefónico del cliente. |
 
-**Restricción adicional:** el nombre es único sin distinguir mayúsculas ni minúsculas (índice único `uq_clients_name_lower` sobre `LOWER(name)`).
+**Restricción adicional:** el nombre es único sin distinguir mayúsculas ni minúsculas mediante el índice único `uq_clients_name_lower` sobre `LOWER(name)`.
 
 ### 3.2. CONTRACTS
 
@@ -178,13 +179,13 @@ Las relaciones establecidas en la base de datos son las siguientes:
 
 Todas las tablas cuentan con una clave primaria sobre el campo `id`, que identifica de manera única cada registro.
 
-### 5.2. Restricciones UNIQUE
+### 5.2. Restricciones e índices UNIQUE
 
-| Tabla | Campo | Descripción |
-|---|---|---|
-| USERS | username | Impide registrar nombres de usuario duplicados. |
-| CLIENTS | name | Impide registrar clientes con el mismo nombre, sin distinguir mayúsculas. |
-| CONTRACTS | client_id, title | Impide registrar dos contratos con el mismo título para un mismo cliente, sin distinguir mayúsculas. |
+| Tabla | Campo / Expresión | Índice / Restricción | Descripción |
+|---|---|---|---|
+| USERS | `username` | `UNIQUE` (columna) | Impide registrar nombres de usuario duplicados. |
+| CLIENTS | `LOWER(name)` | `uq_clients_name_lower` | Impide registrar clientes con el mismo nombre, sin distinguir mayúsculas. |
+| CONTRACTS | `client_id, LOWER(title)` | `uq_contracts_client_title_lower` | Impide registrar dos contratos con el mismo título para un mismo cliente, sin distinguir mayúsculas. |
 
 ### 5.3. Restricciones CHECK
 
@@ -205,6 +206,7 @@ Todas las tablas cuentan con una clave primaria sobre el campo `id`, que identif
 | idx_contract_audit_log_contract_id | CONTRACT_AUDIT_LOG | contract_id | Consulta del historial de un contrato. |
 | idx_contract_audit_log_contract_ref | CONTRACT_AUDIT_LOG | contract_ref | Consulta del historial de un contrato eliminado. |
 | idx_contracts_status_end_date | CONTRACTS | status, end_date | Panel de vencimientos y recálculo diario de estados. |
+
 ## 6. Tipos de datos utilizados
 
 | Tipo | Descripción |
@@ -254,4 +256,3 @@ Este diccionario documenta la estructura funcional y técnica de las tablas prin
 - `content_type` y checksum de los adjuntos.
 - `TIMESTAMPTZ` en lugar de `TIMESTAMP`.
 - Índice único parcial sobre `tax_id` para evitar clientes duplicados.
-

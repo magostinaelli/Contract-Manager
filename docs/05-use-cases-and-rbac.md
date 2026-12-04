@@ -32,6 +32,7 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 | Historial de un contrato eliminado | GET /api/audit/deleted-contracts/{id} | ❌ | ✅ |
 
 > **Regla de Seguridad:** Todas las acciones destructivas (DELETE) y la administración de usuarios están restringidas al perfil ADMIN, con una única excepción: la eliminación de archivos adjuntos, disponible también para OPERATOR para que pueda corregir errores de carga. La consulta de bajas de contratos es exclusiva de ADMIN. Sin token, la API responde `401 Unauthorized`; con token válido pero sin el rol requerido, `403 Forbidden`.
+
 ---
 
 ## 2. Historias de Usuario / Casos de Uso Principales
@@ -56,8 +57,6 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * **Como** `OPERATOR` o `ADMIN`
 * **Quiero** registrar, editar y consultar contratos asociándolos a un `Client` existente
 * **Para** mantener el control centralizado de los acuerdos comerciales de la empresa.
-* No pueden existir dos contratos con el mismo título para un mismo cliente, sin distinguir mayúsculas: la API responde `409 Conflict`.
-* No pueden existir dos clientes con el mismo nombre, sin distinguir mayúsculas: la API responde `409 Conflict`.
 
 **Criterios de Aceptación:**
 
@@ -66,6 +65,7 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * Los estados automáticos contemplados son `DRAFT`, `ACTIVE`, `EXPIRING_SOON` y `EXPIRED`.
 * El estado `UNDER_RENEWAL` se asigna de forma manual marcando "En renovación" al crear o editar un contrato, en cualquier estado. El contrato queda congelado (el recálculo automático no lo modifica) hasta que se desmarca; al desmarcarlo, el estado se recalcula por fechas.
 * Si la fecha de fin es anterior a la de inicio, la API responde `400 Bad Request`.
+* No pueden existir dos contratos con el mismo título para un mismo cliente, sin distinguir mayúsculas: la API responde `409 Conflict`.
 * Los usuarios `OPERATOR` y `ADMIN` pueden crear y editar contratos.
 * La eliminación de contratos está restringida al rol `ADMIN`.
 
@@ -98,9 +98,11 @@ El sistema define dos roles de usuario con diferentes niveles de privilegio sobr
 * Un usuario `ADMIN` puede eliminar usuarios.
 * Un usuario `OPERATOR` no puede acceder a la administración de usuarios.
 * Un usuario `OPERATOR` que intente consumir un endpoint `DELETE` recibirá una respuesta de acceso denegado, salvo en la eliminación de archivos adjuntos.
-* Un usuario `ADMIN` puede consultar las bajas de contratos y el historial completo de un contrato eliminado.* Un administrador no puede eliminar su propio usuario ni cambiar su propio rol (la restricción se valida en el backend y la interfaz deshabilita las acciones).
+* Un usuario `ADMIN` puede consultar las bajas de contratos y el historial completo de un contrato eliminado.
+* Un administrador no puede eliminar su propio usuario ni cambiar su propio rol (la restricción se valida en el backend y la interfaz deshabilita las acciones).
 * El alta de usuarios se realiza exclusivamente mediante `POST /api/users`.
 * No pueden existir dos usuarios con el mismo `username`: la API responde `409 Conflict`.
+* No pueden existir dos clientes con el mismo nombre, sin distinguir mayúsculas: la API responde `409 Conflict`.
 
 ### HU-05: Auditoría de Contratos
 
