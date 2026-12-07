@@ -5,6 +5,8 @@ de inicio y finalización, utilizando la fecha actual (`LocalDate.now()`) y la
 propiedad configurable `contract.expiring-soon-days`.
 
 El cálculo del estado se realiza al crear o modificar un contrato, salvo que esté marcado "En renovación". Además, el sistema recalcula periódicamente los estados de los contratos en `DRAFT`, `ACTIVE` o `EXPIRING_SOON` (ver sección 4).
+
+---
 ## 1. Estados del Contrato
 
 Los estados disponibles son:
@@ -72,11 +74,8 @@ El sistema recalcula los estados de los contratos en tres momentos:
 * Cada vez que se inicia la aplicación, para corregir los cambios de estado ocurridos mientras estuvo apagada.
 * A demanda, mediante `POST /api/contracts/update-statuses`.
 
-El proceso consulta los contratos en `DRAFT`, `ACTIVE` o `EXPIRING_SOON` y calcula nuevamente su estado con las fechas actuales. Los contratos en `EXPIRED` y `UNDER_RENEWAL` no se procesan.
-
+El proceso consulta los contratos en `DRAFT`, `ACTIVE` o `EXPIRING_SOON` y calcula nuevamente su estado con las fechas actuales. Los contratos en `EXPIRED` no se procesan. Los contratos en `UNDER_RENEWAL` tampoco: permanecen congelados hasta que se desmarca la casilla.
 Si el estado calculado difiere del almacenado, el contrato se actualiza y se registra en la auditoría una entrada `STATUS_CHANGED` con `SYSTEM` como usuario ejecutor.
-
-Los contratos en `UNDER_RENEWAL` no se procesan: permanecen congelados hasta que se desmarca la casilla. Cualquier otra modificación de las fechas recalcula el estado desde cualquier estado de origen. Por ejemplo, extender la `endDate` de un contrato vencido lo devuelve a `ACTIVE` o `EXPIRING_SOON`.
 
 ---
 

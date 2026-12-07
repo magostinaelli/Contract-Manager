@@ -16,10 +16,6 @@ El sistema sigue una arquitectura REST multicapa desacoplada, donde cada respons
 
 El sistema se compone de los siguientes módulos funcionales, todos desarrollados e integrados:
 
-## Módulos del Sistema
-
-El sistema se compone de los siguientes módulos funcionales, todos desarrollados e integrados:
-
 | Módulo | Descripción | Operaciones exclusivas de ADMIN | Backend | Frontend |
 | :--- | :--- | :--- | :--- | :--- |
 | Autenticación y sesión | Login con JWT y protección de rutas. | — | AuthController, JwtService | Login, AuthContext |
@@ -81,6 +77,7 @@ Cuando se incorpora un archivo adjunto, el detalle de auditoría registra su nom
 Los cambios de estado realizados automáticamente por el sistema se registran con `SYSTEM` como usuario ejecutor.
 
 Los registros son persistidos mediante `ContractAuditLogRepository` en la tabla `contract_audit_log`.
+
 Al eliminar un contrato se registra primero una acción `DELETED` (con id, título y cliente en el detalle) y la operación se ejecuta en una única transacción. Los registros de auditoría no se eliminan: `contract_id` pasa a NULL y la columna `contract_ref` conserva el identificador original. Los administradores pueden consultar las bajas y el historial completo de un contrato eliminado:
 
 - `GET /api/audit/deleted-contracts`: lista de bajas (solo ADMIN).
@@ -185,6 +182,7 @@ sequenceDiagram
         end
     end
 ```
+
 Sin token, con token inválido o vencido, la API responde `401 Unauthorized`; con token válido pero sin el rol requerido, `403 Forbidden`.
 
 ## 6. Arranque del sistema

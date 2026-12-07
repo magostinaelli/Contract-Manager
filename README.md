@@ -10,7 +10,7 @@ Sistema de gestión de contratos y vencimientos para PyMEs. Proyecto integrador 
 contract-manager/
 ├── backend/    — API REST en Spring Boot (Java 21)
 ├── frontend/   — Aplicación React + Vite (TypeScript)
-└── docs/       — Diagramas y documentación funcional (ERD, matriz RBAC, historias de usuario, máquina de estados)
+└── docs/       — Documentación funcional (DER, diccionario de datos, arquitectura, matriz RBAC, máquina de estados, pruebas)
 ```
 
 ---
@@ -145,6 +145,8 @@ Todos los endpoints de adjuntos requieren autenticación mediante JWT.
 - `GET /api/contracts/{id}/attachments` — Listar los archivos adjuntos de un contrato (requiere token).
 - `GET /api/contracts/{id}/attachments/{attachmentId}` — Descargar un PDF adjunto (requiere token).
 - `DELETE /api/contracts/{id}/attachments/{attachmentId}` — Eliminar un adjunto (requiere token; ADMIN y OPERATOR).
+
+---
 ### Auditoría de bajas (solo ADMIN)
 
 - `GET /api/audit/deleted-contracts` — Listar los contratos eliminados.
@@ -158,6 +160,7 @@ Todos los endpoints de adjuntos requieren autenticación mediante JWT.
 - `DELETE /api/clients/{id}` — Eliminar un cliente (requiere rol ADMIN).
 
 > **Seguridad:** El inicio de sesión (`POST /api/auth/login`) y las rutas de documentación Swagger son públicas. La administración de usuarios (`/api/users/**`) y la consulta de bajas de contratos (`/api/audit/**`) requieren rol ADMIN. Las operaciones DELETE también están restringidas a ADMIN, salvo la eliminación de adjuntos, disponible también para OPERATOR. Sin token (o con token vencido) la API responde `401`; con token válido pero sin el rol requerido, `403`.
+---
 ### Respuestas de error
 
 Los errores devuelven siempre un objeto JSON: `{"error": "mensaje"}` en general, o `{"campo": "mensaje"}` cuando el error pertenece a un campo del formulario.
@@ -249,7 +252,7 @@ El estado de un contrato se calcula automáticamente según sus fechas. Al crear
 - Backend, desde `backend/`: `./mvnw test`
 - Frontend, desde `frontend/`: `npm test`
 
-Más detalle en `docs/06-testing.md`.
+Más detalle en `docs/07-testing.md`.
 
 ---
 

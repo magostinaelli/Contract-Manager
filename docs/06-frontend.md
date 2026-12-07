@@ -120,7 +120,8 @@ Contempla estados de carga y de error.
 ### 6.4. Contratos
 - Listado con columnas ordenables y estados traducidos con indicador de color.
 - Alta y edición mediante `ContractForm`, seleccionando el cliente de la lista de clientes.
-- El estado lo calcula el backend a partir de las fechas. El formulario solo envía la casilla "En renovación": al marcarla, el contrato queda congelado en ese estado hasta que se desmarca.- Eliminación con confirmación, solo para `ADMIN`.
+- El estado lo calcula el backend a partir de las fechas. El formulario solo envía la casilla "En renovación": al marcarla, el contrato queda congelado en ese estado hasta que se desmarca.
+- Eliminación con confirmación, solo para `ADMIN`.
 - Historial de auditoría de cada contrato.
 - Adjuntos PDF (ver 6.6).
 
@@ -209,4 +210,5 @@ El backend debe estar en ejecución y permitir el origen del frontend (variable 
 - El token JWT se guarda en `localStorage`. Es simple, pero queda expuesto ante ataques XSS; una alternativa es una cookie `httpOnly`.
 - El token dura 24 horas y no hay renovación automática: al vencer, el usuario debe volver a iniciar sesión.
 - Las pruebas del frontend cubren utilidades, el hook de ordenamiento, `apiClient` y `ConfirmModal`; no hay pruebas de las pantallas, `AuthContext` ni `ProtectedRoute`.- La lista de códigos de país es acotada y no hay validación avanzada de teléfonos.
+- El front no muestra el 409 de unicidad bajo el campo: se ve en el recuadro de error general
 - La visibilidad por rol en la interfaz es solo de experiencia de uso; la seguridad depende del backend.
